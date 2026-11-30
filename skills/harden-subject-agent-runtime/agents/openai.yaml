@@ -1,0 +1,4 @@
+interface:
+  display_name: "生产级 Agent Harness"
+  short_description: "审计并加固 Agent 运行时、工具 RPC、任务循环与可观测性"
+  default_prompt: "使用 $harden-subject-agent-runtime 审计并加固当前 Agent 的生产可靠性。"

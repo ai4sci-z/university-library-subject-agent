@@ -1,0 +1,42 @@
+import { expect, test } from "@playwright/test";
+import { loginWithCachedSession } from "./helpers/auth";
+
+test("学术著作从书目审核进入公开详情形成零 mock 闭环", async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const marker = `e2e-学术著作-${Date.now()}`;
+  const catalog = `https://catalog.example.edu/books/${Date.now()}`;
+  const context = await browser.newContext({ baseURL });
+  const admin = await context.newPage();
+  await loginWithCachedSession(admin, { username: process.env.PUBLIC_ADMIN_USERNAME ?? "admin", password: process.env.PUBLIC_ADMIN_PASSWORD ?? "121212", role: "admin" });
+  await admin.goto("/admin/resources");
+  await admin.getByRole("button", { name: /新增资源/ }).click();
+  const dialog = admin.getByRole("dialog", { name: "新增资源" });
+  await dialog.getByLabel("资源标题").fill(marker);
+  await dialog.getByLabel("学科分类").selectOption({ label: "哲学" });
+  await dialog.getByLabel("资源类型").selectOption("reference");
+  await dialog.getByLabel("作者").fill("学术资源建设课题组");
+  await dialog.getByLabel("来源机构").fill("高校学术出版测试中心");
+  await dialog.getByLabel("出版 / 发布年份").fill("2026");
+  await dialog.getByLabel("内容简介").fill("自制学术著作书目说明，不包含第三方全文。");
+  await dialog.getByLabel("访问与权利状态").selectOption("official_link_only");
+  await dialog.getByLabel("ISBN").fill("978-7-0000-2026-9");
+  await dialog.getByLabel("出版社").fill("高校学术出版测试中心");
+  await dialog.getByLabel("版次（选填）").fill("修订版");
+  await dialog.getByLabel("馆藏目录入口").fill(catalog);
+  await dialog.getByLabel("著作目录").fill("导论 学科方法\n第一篇 理论基础\n第二篇 研究实践");
+  await dialog.getByRole("button", { name: "保存并提交审核" }).click();
+  const row = admin.locator(".admin-table tr", { hasText: marker }).first();
+  await row.getByRole("button", { name: "通过" }).click();
+  await expect(row).toContainText("已发布");
+  await context.close();
+
+  const publicContext = await browser.newContext({ baseURL });
+  const page = await publicContext.newPage();
+  await page.goto(`/resources?keyword=${encodeURIComponent(marker)}&subject=全部学科&type=reference`);
+  await page.locator(".resource-card", { hasText: marker }).getByRole("link", { name: "详情" }).click();
+  await expect(page.getByText("978-7-0000-2026-9", { exact: true })).toBeVisible();
+  await expect(page.getByText("导论 学科方法")).toBeVisible();
+  await expect(page.getByRole("link", { name: "查看馆藏目录" })).toHaveAttribute("href", catalog);
+  await expect(page.getByRole("link", { name: /PDF|下载/ })).toHaveCount(0);
+  await publicContext.close();
+});

@@ -1,0 +1,58 @@
+.graph-updates select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid #bdcddd;
+  border-radius: 6px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+}
+.graph-updates .mi-top > div { flex: 1 1 400px; }
+.graph-updates .mi-top p { max-width: 660px; }
+.graph-updates .gu-modes { margin: 0; padding: 0; border: 0; }
+.graph-updates .gu-modes legend { margin-bottom: 7px; padding: 0; font-weight: 600; }
+.graph-updates .gu-segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.graph-updates .gu-segments label { display: flex; align-items: center; justify-content: center; min-height: 44px; gap: 7px; border: 1px solid #bdcddd; cursor: pointer; padding: 8px; }
+.graph-updates .gu-segments label:first-child { border-radius: 6px 0 0 6px; }
+.graph-updates .gu-segments label:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.graph-updates .gu-segments label:has(:checked) { color: #215987; background: #edf5fc; }
+.graph-updates .gu-segments input[type="radio"] { width: 16px; min-height: 16px; height: 16px; flex: 0 0 16px; padding: 0; margin: 0; accent-color: var(--blue2); }
+.graph-updates fieldset:disabled label { cursor: default; }
+.graph-updates select:focus-visible { outline: 2px solid var(--blue2); outline-offset: 3px; }
+.graph-updates .gu-form-note { margin-block: 16px; }
+.graph-updates .gu-status--queued { color: #795714; background: #fff7dc; }
+.graph-updates .gu-status--running { color: #25557e; background: #edf5fc; }
+.graph-updates .gu-status--succeeded { color: #23613b; background: #edf7f0; }
+.graph-updates .gu-status--failed { color: #a02b30; background: #fff0f0; }
+.graph-updates .gu-status--cancelled { color: #536375; background: #f0f2f5; }
+.graph-updates .gu-history-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.graph-updates .gu-task-table { min-width: 740px; }
+.graph-updates .gu-task-table th:first-child { width: 29%; }
+.graph-updates .gu-task-table th:nth-child(4) { width: 180px; }
+.graph-updates .gu-task-table th:last-child { width: 112px; }
+.graph-updates .gu-task-table button { white-space: nowrap; }
+.graph-updates .gu-run-table { min-width: 680px; }
+.graph-updates .gu-run-table th:first-child { width: 24%; }
+.graph-updates .gu-run-table th:nth-child(2) { width: 108px; }
+.graph-updates .gu-run-table th:nth-child(3) { width: 180px; }
+.graph-updates .gu-run-table .mi-actions { gap: 6px; }
+.graph-updates .gu-run-table button { padding-inline: 10px; }
+.graph-updates .gu-diff table { min-width: 0; }
+.graph-updates .gu-diff th, .graph-updates .gu-diff td { padding-inline: 8px; }
+.graph-updates .gu-report { min-width: 0; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.graph-updates .gu-operation { margin-top: 18px; }
+.graph-updates .gu-checks { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.graph-updates .gu-checks li { display: flex; align-items: flex-start; gap: 7px; min-width: 0; }
+.graph-updates .gu-checks svg { margin-top: 4px; }
+.graph-updates .gu-exports { margin-top: 16px; }
+.graph-updates .gu-diagnostic-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .graph-updates select { font-size: 16px; }
+  .graph-updates .gu-checks { grid-template-columns: minmax(0, 1fr); }
+  .graph-updates input[type="datetime-local"] { padding-inline: 6px; }
+  .graph-updates .mi-counts dd { font-size: 22px; }
+}

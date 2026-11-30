@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeepSeek 科研编排"
+  short_description: "用 DeepSeek 规划、工具调用和结构化输出执行科研任务"
+  default_prompt: "Use $orchestrate-deepseek-research to design a durable DeepSeek research-agent workflow."

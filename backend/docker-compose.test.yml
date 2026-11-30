@@ -1,0 +1,32 @@
+name: subject-agent-test
+
+services:
+  mysql-test:
+    image: mysql:8.0
+    restart: "no"
+    environment:
+      MYSQL_ROOT_PASSWORD: test_root_password
+      MYSQL_DATABASE: subject_agent_test
+      MYSQL_USER: subject_agent
+      MYSQL_PASSWORD: subject_agent_password
+      MYSQL_INITDB_SKIP_TZINFO: "1"
+    ports:
+      - "127.0.0.1:3307:3306"
+    tmpfs:
+      - /var/lib/mysql:rw,nosuid,nodev,noexec,size=768m
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -usubject_agent -p$$MYSQL_PASSWORD --silent"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+      start_period: 10s
+    mem_limit: 1536m
+    cpus: 1.5
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - test-db
+
+networks:
+  test-db:

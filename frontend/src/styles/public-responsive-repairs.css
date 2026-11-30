@@ -1,0 +1,283 @@
+/* Public-page typography and narrow-screen layout repairs. */
+
+.home-public-services .home-public-heading {
+  min-width: 0;
+  gap: 16px;
+}
+
+.home-public-services .home-public-heading h3 {
+  margin: 0;
+  color: #16324a;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+.home-public-services .home-public-heading a {
+  flex: 0 0 auto;
+  color: #2f6f9f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.home-public-services .home-public-heading a:hover,
+.home-public-services .home-public-heading a:focus-visible {
+  color: #0f75bd;
+}
+
+.home-news-card > .chip {
+  width: max-content;
+  max-width: 100%;
+  align-self: start;
+  justify-self: start;
+  padding: 5px 10px;
+  color: #236fa8;
+  background: #e9f4fc;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-news-card .home-news-title {
+  min-width: 0;
+  margin: 12px 0 0;
+  color: #17324a;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-news-card .home-news-summary {
+  min-width: 0;
+  margin: 10px 0;
+  color: #526c84;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-news-card .home-news-date {
+  min-width: 0;
+  color: #7a8fa3;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-news-card .home-news-action {
+  display: flex;
+  width: fit-content;
+  align-self: start;
+  margin-top: 8px;
+  color: #2477b3;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.home-feature-panel .home-feature-item {
+  min-width: 0;
+  min-height: 68px;
+}
+
+.home-feature-panel .home-feature-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-feature-panel .home-feature-title {
+  color: #203a52;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-feature-panel .home-feature-summary {
+  color: #64798d;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-feature-panel .home-feature-item > strong {
+  flex: 0 0 auto;
+}
+
+.home-resource-index .home-resource-index-title {
+  color: #29465f;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+/* The entity name owns all shrinking; the numeric count remains readable. */
+.graph-types label {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.graph-types label input,
+.graph-types label > i {
+  flex: 0 0 auto;
+}
+
+.graph-types .graph-type-label {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: inherit;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graph-types .graph-type-count {
+  min-width: 3ch;
+  flex: 0 0 auto;
+  margin-left: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.public-filter-page,
+.public-filter-page .filter-box,
+.public-filter-page .filter-line,
+.public-filter-page .subject-tabs {
+  min-width: 0;
+}
+
+@media (max-width: 820px) {
+  .home-public-services .home-public-heading h3 {
+    font-size: 21px;
+  }
+
+  .home-feature-panel .home-feature-item {
+    min-height: 64px;
+  }
+}
+
+@media (max-width: 768px) {
+  .public-filter-page .filter-box {
+    padding: 16px;
+  }
+
+  .public-filter-page .filter-line,
+  .public-filter-page .subject-tabs {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .public-filter-page .filter-line > b {
+    width: auto;
+    min-width: 0;
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+    white-space: normal;
+  }
+
+  .public-filter-page .filter-line .filter-pill,
+  .public-filter-page .subject-tabs > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 8px;
+    line-height: 1.35;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .public-filter-page .search-row {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .public-filter-page .search-row input {
+    min-width: 0;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-public-services {
+    padding: 48px 0;
+  }
+
+  .home-public-services .home-public-heading {
+    align-items: center;
+  }
+
+  .home-public-services .home-public-heading h3 {
+    font-size: 19px;
+  }
+
+  .home-news-card {
+    display: block;
+    padding: 14px;
+  }
+
+  .home-news-card .headline-art {
+    min-height: 190px;
+  }
+
+  .home-news-card .home-news-title {
+    font-size: 18px;
+    line-height: 1.55;
+  }
+
+  .home-news-card .home-news-summary {
+    font-size: 14px;
+  }
+
+  .home-feature-panel {
+    padding: 16px;
+  }
+
+  .home-feature-panel .home-feature-item {
+    padding: 12px 2px;
+  }
+
+  .home-feature-panel .home-feature-title {
+    font-size: 15px;
+  }
+
+  .home-feature-panel .home-feature-summary {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .graph-workbench .graph-types {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 359px) {
+  .public-filter-page .filter-line,
+  .public-filter-page .subject-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,51 @@
+import { expect, test } from "@playwright/test";
+import { loginWithCachedSession } from "./helpers/auth";
+
+const ADMIN_USERNAME = process.env.PUBLIC_ADMIN_USERNAME ?? "admin";
+const ADMIN_PASSWORD = process.env.PUBLIC_ADMIN_PASSWORD ?? "121212";
+
+test("网课视频从管理端审核到公开课程详情形成零 mock 闭环", async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const marker = `e2e-网课视频-${Date.now()}`;
+  const courseUrl = `https://course.example.edu/courses/${Date.now()}`;
+  const syllabus = "模块一 学术信息发现\n模块二 文献评价\n模块三 引用规范";
+  const adminContext = await browser.newContext({ baseURL });
+  const adminPage = await adminContext.newPage();
+  await loginWithCachedSession(adminPage, { username: ADMIN_USERNAME, password: ADMIN_PASSWORD, role: "admin" });
+  await adminPage.goto("/admin/resources", { waitUntil: "domcontentloaded" });
+  await adminPage.getByRole("button", { name: /新增资源/ }).click();
+  const dialog = adminPage.getByRole("dialog", { name: "新增资源" });
+  await dialog.getByLabel("资源标题").fill(marker);
+  await dialog.getByLabel("学科分类").selectOption({ label: "教育学" });
+  await dialog.getByLabel("资源类型").selectOption("video");
+  await dialog.getByLabel("主讲人").fill("高校图书馆信息素养课程组");
+  await dialog.getByLabel("来源机构").fill("高校在线课程测试平台");
+  await dialog.getByLabel("内容简介").fill("自制验收课程说明，仅链接到经过核验的官方课程平台。");
+  await dialog.getByLabel("官方资源入口").fill(courseUrl);
+  await dialog.getByLabel("访问与权利状态").selectOption("official_link_only");
+  await dialog.getByLabel("课程总时长（分钟）").fill("540");
+  await dialog.getByLabel("授课语言").fill("中文");
+  await dialog.getByLabel("课程难度").fill("本科进阶");
+  await dialog.getByLabel("访问方式").selectOption("official_external");
+  await dialog.getByLabel("课程大纲").fill(syllabus);
+  await dialog.getByRole("button", { name: "保存并提交审核" }).click();
+  const row = adminPage.locator(".admin-table tr", { hasText: marker }).first();
+  await expect(row).toContainText("待审核");
+  await row.getByRole("button", { name: "通过" }).click();
+  await expect(row).toContainText("已发布");
+  await adminContext.close();
+
+  const publicContext = await browser.newContext({ baseURL });
+  const page = await publicContext.newPage();
+  await page.goto(`/resources?keyword=${encodeURIComponent(marker)}&subject=全部学科&type=video`, { waitUntil: "domcontentloaded" });
+  const card = page.locator(".resource-card", { hasText: marker }).first();
+  await expect(card).toBeVisible();
+  await card.getByRole("link", { name: "详情" }).click();
+  await expect(page.getByText("540 分钟", { exact: true })).toBeVisible();
+  await expect(page.getByText("本科进阶", { exact: true })).toBeVisible();
+  await expect(page.getByText("模块一 学术信息发现")).toBeVisible();
+  await expect(page.getByText(/不复制或转存第三方课程视频/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "前往官方课程平台" })).toHaveAttribute("href", courseUrl);
+  await expect(page.locator("video, iframe")).toHaveCount(0);
+  await publicContext.close();
+});

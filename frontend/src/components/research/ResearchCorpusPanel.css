@@ -1,0 +1,51 @@
+.research-corpus-panel .research-corpus-layout {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.research-corpus-panel .research-corpus-upload,
+.research-corpus-panel .research-corpus-upload :where(.grid, form, label) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.research-corpus-panel .research-corpus-upload,
+.research-corpus-panel .research-corpus-upload .grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.research-corpus-panel .research-corpus-upload :where(input:not([type="checkbox"]), select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.research-corpus-panel .research-corpus-source-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.research-corpus-panel .research-corpus-table {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+
+@media (min-width: 1280px) {
+  .research-corpus-panel .research-corpus-layout {
+    grid-template-columns: minmax(240px, 0.75fr) minmax(0, 1.5fr);
+  }
+}
+
+@media (pointer: coarse) and (max-width: 820px) {
+  .research-corpus-panel .research-corpus-upload :where(button, select, input:not([type="checkbox"])),
+  .research-corpus-panel .research-corpus-search :where(button, input),
+  .research-corpus-panel .research-corpus-table button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .research-corpus-panel .research-corpus-upload :where(select, input:not([type="checkbox"])),
+  .research-corpus-panel .research-corpus-search input {
+    font-size: 16px;
+  }
+}

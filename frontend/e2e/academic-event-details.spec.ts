@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+import { loginWithCachedSession } from "./helpers/auth";
+import { requireLocalMutatingTarget } from "./helpers/mutating-target";
+
+requireLocalMutatingTarget(process.env.E2E_BASE_URL, "学术会议基础详情 E2E");
+
+test("学术会议基础详情从管理端维护到公开详情形成零 mock 闭环", async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const marker = `e2e-学术会议-${Date.now()}`;
+  const official = `https://events.example.edu/${Date.now()}`;
+  const context = await browser.newContext({ baseURL });
+  const admin = await context.newPage();
+  await loginWithCachedSession(admin, { username: process.env.PUBLIC_ADMIN_USERNAME ?? "121212admin", password: process.env.PUBLIC_ADMIN_PASSWORD ?? "121212", role: "admin" });
+  await admin.goto("/admin/events");
+  await admin.getByRole("button", { name: /添加活动/ }).click();
+  const dialog = admin.getByRole("dialog", { name: "添加活动" });
+  await dialog.getByLabel("活动名称").fill(marker);
+  await dialog.getByLabel("学科").selectOption({ label: "哲学" });
+  await dialog.getByLabel("类型").selectOption({ label: "学术会议" });
+  await dialog.getByLabel("开始时间（北京时间）", { exact: true }).fill("2030-09-10T09:00:00");
+  await dialog.getByLabel("结束时间（北京时间，可选）", { exact: true }).fill("2030-09-10T17:00:00");
+  await dialog.getByLabel("报名截止时间（北京时间）", { exact: true }).fill("2030-09-08T23:59:00");
+  await dialog.getByLabel("地点").fill("高校学术报告厅");
+  await dialog.getByLabel("主办方").fill("高校图书馆");
+  await dialog.getByLabel("承办 / 协办机构").fill("哲学系");
+  await dialog.getByLabel("活动官网").fill(official);
+  await dialog.getByLabel("官方通知").fill(`${official}/notice`);
+  await dialog.getByLabel("报名入口").fill(`${official}/register`);
+  await dialog.getByLabel("材料入口").fill(`${official}/materials`);
+  await dialog.getByLabel("费用说明").fill("免费，交通住宿自理");
+  await dialog.getByLabel("联系渠道").fill("events@example.edu");
+  await dialog.getByLabel("活动介绍").fill("自制学术会议基础详情验收内容，不包含第三方材料。");
+  await dialog.getByLabel("参与方式").fill("面向高校师生，审核通过后凭通知参会。");
+  await dialog.getByLabel("活动日程（每行一项）").fill("09:00 开幕与主题报告\n14:00 学术研讨");
+  await dialog.getByLabel("嘉宾 / 评委 / 主讲人（每行一项）").fill("测试主讲人 · 高校哲学系");
+  const response = admin.waitForResponse((item) => item.url().includes("events.create"));
+  await dialog.getByRole("button", { name: "保存并发布" }).click();
+  expect((await response).status()).toBe(200);
+  await expect(admin.locator(".admin-event-table tr", { hasText: marker })).toBeVisible();
+
+  const publicPage = await context.newPage();
+  await publicPage.goto("/events?subject=哲学&type=学术会议");
+  await publicPage.locator(".event-list article", { hasText: marker }).getByRole("link", { name: "查看详情" }).click();
+  await expect(publicPage.getByRole("heading", { name: marker })).toBeVisible();
+  await expect(publicPage.getByText("高校图书馆", { exact: true })).toBeVisible();
+  await expect(publicPage.getByText("测试主讲人 · 高校哲学系", { exact: true })).toBeVisible();
+  await expect(publicPage.getByText("09:00 开幕与主题报告", { exact: true })).toBeVisible();
+  await expect(publicPage.getByRole("link", { name: "活动官网" })).toHaveAttribute("href", official);
+  await expect(publicPage.getByRole("link", { name: "官方通知" })).toHaveAttribute("href", `${official}/notice`);
+  await expect(publicPage.getByRole("link", { name: "外部报名入口" })).toHaveAttribute("href", `${official}/register`);
+  await expect(publicPage.getByText("详细日程尚未由主办方发布")).toHaveCount(0);
+  await admin.locator(".admin-event-table tr", { hasText: marker }).getByRole("button", { name: "归档" }).click();
+  const archiveResponse = admin.waitForResponse((item) => item.url().includes("events.remove"));
+  await admin.getByRole("alertdialog", { name: "归档活动" }).getByRole("button", { name: "归档" }).click();
+  expect((await archiveResponse).status()).toBe(200);
+  await context.close();
+});

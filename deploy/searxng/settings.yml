@@ -1,0 +1,49 @@
+# 本地/自建 SearXNG 检索服务配置：供平台「联网搜索」通道使用
+# 协议：GET /search?q=…&format=json （对应环境变量 WEB_SEARCH_ENDPOINT）
+#
+# 引擎池设计：单一引擎一旦被对方风控（人机验证）就会让整条联网通道静默变空，
+# 因此保留一组互相独立的通用检索与学术检索引擎，任一家不可用时其余仍能出结果。
+use_default_settings:
+  engines:
+    keep_only:
+      # 通用检索
+      - wikidata
+      - baidu
+      - 360search
+      # 学术检索（更贴合学科服务场景）
+      - crossref
+      - arxiv
+      - pubmed
+      - openairedatasets
+server:
+  # SearXNG 容器入口会把该官方占位符替换成运行期密钥；仓库不得保存部署值。
+  secret_key: "ultrasecretkey"
+  limiter: false
+search:
+  formats:
+    - html
+    - json
+  default_lang: "zh-CN"
+outgoing:
+  request_timeout: 8.0
+  max_request_timeout: 12.0
+  pool_connections: 100
+engines:
+  - name: wikidata
+    disabled: false
+    timeout: 6.0
+  - name: baidu
+    disabled: false
+    timeout: 6.0
+  - name: 360search
+    disabled: false
+    timeout: 6.0
+  - name: crossref
+    disabled: false
+    timeout: 10.0
+  - name: arxiv
+    disabled: false
+    timeout: 10.0
+  - name: pubmed
+    disabled: false
+    timeout: 10.0

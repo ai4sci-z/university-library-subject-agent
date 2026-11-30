@@ -1,0 +1,1 @@
+CREATE INDEX `research_eval_runs_created_at_idx` ON `research_eval_runs` (`created_at`);

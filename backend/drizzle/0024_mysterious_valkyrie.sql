@@ -1,0 +1,2 @@
+ALTER TABLE `agent_run_commands` ADD CONSTRAINT `agent_run_commands_binding_fk` FOREIGN KEY (`run_id`,`project_id`) REFERENCES `agent_run_research_bindings`(`run_id`,`project_id`) ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE `research_plan_node_runs` ADD CONSTRAINT `research_plan_node_runs_binding_fk` FOREIGN KEY (`run_id`,`project_id`) REFERENCES `agent_run_research_bindings`(`run_id`,`project_id`) ON DELETE restrict ON UPDATE no action;

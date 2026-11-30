@@ -1,0 +1,68 @@
+.research-model-calls {
+  min-width: 0;
+  margin-top: 20px;
+  padding-block: 16px;
+  border-block: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.research-model-calls__header,
+.research-model-calls__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.research-model-calls h3 { margin: 0; font-size: 14px; color: #334155; }
+.research-model-calls p { margin: 8px 0; }
+.research-model-calls__list { margin: 0; padding: 0; list-style: none; }
+.research-model-calls__list > li { min-width: 0; padding-block: 12px; border-top: 1px solid #eef2f6; }
+.research-model-calls__row > b { min-width: 0; }
+.research-model-calls__accounting { flex-shrink: 0; font-size: 12px; }
+.research-model-calls__accounting--unknown { color: #92400e; }
+.research-model-calls__accounting--verified { color: #0369a1; }
+.research-model-calls__accounting--reconciled { color: #047857; }
+.research-model-calls__meta { color: #64748b; font-size: 12px; }
+.research-model-calls__amount { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
+.research-model-calls__amount > b { flex-shrink: 0; font-size: 12px; }
+.research-model-calls__usage { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.research-model-calls__icon { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; flex-shrink: 0; border: 0; border-radius: 6px; background: transparent; color: #0369a1; }
+.research-model-calls__icon:hover { background: #f0f9ff; }
+.research-model-calls .research-model-calls__action { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; gap: 6px; margin-top: 8px; }
+.research-model-calls button:disabled { opacity: .55; cursor: default; }
+.research-model-calls button:focus-visible,
+.research-model-calls__form input:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
+.research-model-calls__notice { color: #047857; }
+.research-model-calls__error { color: #be123c; }
+.research-model-calls__warning { color: #92400e; }
+
+.research-model-calls__form { color: #475569; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.responsive-form-dialog:has(.research-model-calls__form) .responsive-form-dialog__title { font-size: 20px; }
+.research-model-calls__form-body { display: grid; gap: 14px; }
+.research-model-calls__form p { margin: 0; }
+.research-model-calls__identity { color: #334155; }
+.research-model-calls__decisions { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.research-model-calls__decisions legend { padding: 0; font-weight: 600; }
+.research-model-calls__decisions label,
+.research-model-calls__reviewed { display: flex; align-items: center; min-height: 44px; gap: 10px; cursor: pointer; }
+.research-model-calls__form input[type="checkbox"],
+.research-model-calls__form input[type="radio"] { width: 18px; height: 18px; flex: 0 0 18px; margin: 0; accent-color: #0284c7; }
+.research-model-calls__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.research-model-calls__fields p { grid-column: 1 / -1; font-size: 12px; }
+.research-model-calls__comparison { grid-column: 1 / -1; min-width: 0; font-size: 12px; }
+.research-model-calls__comparison > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-block: 6px; border-bottom: 1px solid #e2e8f0; }
+.research-model-calls__comparison > p { margin-top: 8px; }
+.research-model-calls__fields label,
+.research-model-calls__reference { display: grid; gap: 6px; min-width: 0; }
+.research-model-calls__form input[type="text"] { min-height: 44px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; background: #fff; color: #334155; }
+.research-model-calls__form .responsive-form-dialog__actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+@media (max-width: 560px) {
+  .research-model-calls__fields { grid-template-columns: minmax(0, 1fr); }
+  .research-model-calls__reviewed { align-items: flex-start; padding-block: 8px; }
+  .research-model-calls__reviewed input { margin-top: 3px; }
+}

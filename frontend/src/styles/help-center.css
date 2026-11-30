@@ -1,0 +1,186 @@
+.help-page.container {
+  width: min(1320px, calc(100% - 48px));
+  padding-top: 38px;
+  padding-bottom: 54px;
+}
+
+.help-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 24px;
+}
+
+.help-head h1 {
+  margin: 6px 0;
+  font-size: 32px;
+  line-height: 1.25;
+}
+
+.help-head .hero-search {
+  width: min(460px, 44%);
+  flex: 0 1 460px;
+}
+
+.help-layout {
+  display: grid;
+  height: clamp(500px, calc(100svh - 250px), 700px);
+  min-height: 0;
+  grid-template-columns: 176px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 16px;
+}
+
+.help-layout aside {
+  display: grid;
+  height: 100%;
+  align-content: start;
+  gap: 6px;
+  overflow: visible;
+  padding: 10px;
+  border: 1px solid #dbe7f0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.help-layout aside > button {
+  display: grid;
+  width: 100%;
+  min-height: 48px;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #30485f;
+  font-size: var(--fs-ui);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.help-layout aside > button > span {
+  color: #7a8fa2;
+  font-variant-numeric: tabular-nums;
+}
+
+.help-layout aside > button.active {
+  background: #167fda;
+  color: #fff;
+  box-shadow: none;
+}
+
+.help-layout aside > button.active > span { color: #d9efff; }
+
+.faq-panel {
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 0 24px 20px;
+  border: 1px solid #dbe7f0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.faq-panel > h2 {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -24px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid #e7eef4;
+  background: #fff;
+  color: #1c3349;
+  font-size: 26px;
+  line-height: 1.35;
+}
+
+.help-articles { min-width: 0; }
+
+.help-article {
+  padding-inline: 2px;
+  border-radius: 0;
+}
+
+.help-article-toggle { min-height: 56px; }
+
+.help-article-content { padding: 0 4px 16px; }
+
+.help-article-content > p {
+  margin: 4px 0 8px;
+  color: #40576d;
+  font-weight: 400;
+}
+
+.faq-panel .feedback-box { margin-top: 24px; }
+
+@media (max-width: 820px) {
+  .help-page.container {
+    width: min(100% - 24px, 680px);
+    padding-top: 24px;
+    padding-bottom: 36px;
+  }
+
+  .help-head {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 20px;
+  }
+
+  .help-head h1 { font-size: 28px; }
+
+  .help-head .hero-search {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .help-layout {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .help-layout aside {
+    height: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .help-layout aside > button {
+    min-width: 0;
+    min-height: 46px;
+    grid-template-columns: 26px minmax(0, 1fr);
+    padding: 8px;
+    font-size: 14px;
+    text-align: left;
+  }
+
+  .faq-panel {
+    max-height: min(62svh, 620px);
+    min-height: 360px;
+    padding: 0 16px 16px;
+  }
+
+  .faq-panel > h2 {
+    margin-inline: -16px;
+    padding: 16px;
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 360px) {
+  .help-layout aside > button {
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 4px;
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}

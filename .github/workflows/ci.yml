@@ -1,0 +1,56 @@
+# 持续集成流水线：推送/PR 即全量验证（仓库接入 GitHub/Gitee 远端后自动激活）
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: subject_agent
+          MYSQL_USER: subject_agent
+          MYSQL_PASSWORD: subject_agent_password
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pci_root_password"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DATABASE_URL: mysql://subject_agent:subject_agent_password@127.0.0.1:3306/subject_agent
+      MIGRATION_DATABASE_URL: mysql://root:ci_root_password@127.0.0.1:3306/subject_agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: 数据库迁移与种子
+        run: |
+          npm --workspace backend run db:migrate
+          npx tsx backend/src/db/seed.ts
+          npx tsx backend/scripts/bootstrap-test-accounts.ts
+      - name: 规范门禁（前端构建+后端构建+开发规范+文案红线）
+        run: npm run check
+      - name: 启动前后端开发服务
+        run: |
+          (cd backend && nohup npm run dev >/tmp/backend.log 2>&1 &)
+          (cd frontend && nohup npm run dev >/tmp/frontend.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8787/health && break || sleep 2; done
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173/ >/dev/null && break || sleep 2; done
+      - name: 接口冒烟（基础/链路/安全/AI 四套）
+        run: |
+          npm --workspace backend run smoke
+          npm --workspace backend run smoke:workflows
+          npm --workspace backend run smoke:security
+          npm --workspace backend run smoke:llm
+      - name: 真浏览器 E2E（Playwright 14 项）
+        run: |
+          npx --workspace frontend playwright install --with-deps chromium
+          npm run test:e2e
+      - name: 失败时输出服务日志
+        if: failure()
+        run: tail -50 /tmp/backend.log /tmp/frontend.log || true

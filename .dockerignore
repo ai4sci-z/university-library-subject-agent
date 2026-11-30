@@ -1,0 +1,29 @@
+.git
+.github
+.runtime
+**/.DS_Store
+**/node_modules
+**/dist
+**/*.log
+**/.env*
+preview
+/release/
+/deploy/.release-state/
+# 甲方待导入资料只由 ops 的显式只读挂载提供，不能进入任何 Docker 构建上下文。
+/deploy/import/
+/qa/evidence/
+/backend/data/research-objects/
+
+# 本地五站数据修复/交付资产不属于产品镜像构建输入。使用精确路径排除，
+# 避免把用户工作文件发送到 Docker daemon；不得扩成 scripts/*.py 等通用盲区。
+/.tmp_five_sites/
+/scripts/add_verified_missing_records.py
+/scripts/audit_excluded_candidates.py
+/scripts/audit_five_sites_dates.py
+/scripts/dedupe_same_source_title.py
+/scripts/package_five_sites_delivery.py
+/scripts/rebuild_five_sites_after_date_audit.py
+/scripts/repair_five_sites_workbook.py
+/scripts/repair_images_by_url.py
+/学科智能体项目-全岗位联合Review与改进路线图.md
+/学科智能体项目.zip

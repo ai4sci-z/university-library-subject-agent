@@ -1,0 +1,187 @@
+.metadata-imports {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+}
+
+.metadata-imports *,
+.metadata-imports *::before,
+.metadata-imports *::after { box-sizing: border-box; }
+
+.metadata-imports .mi-top,
+.metadata-imports .mi-section-head,
+.metadata-imports .mi-batch-heading,
+.metadata-imports .mi-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+.metadata-imports .mi-top > div { min-width: 0; }
+.metadata-imports .mi-top span { letter-spacing: 0; }
+.metadata-imports .mi-top h1 { font-size: 24px; line-height: 1.4; }
+.metadata-imports h2,
+.metadata-imports h3,
+.metadata-imports p { margin: 0; }
+.metadata-imports h2 { font-size: 18px; line-height: 1.5; }
+.metadata-imports h3 { font-size: 16px; line-height: 1.6; }
+.metadata-imports h2,
+.metadata-imports .mi-apply-area > h3 { display: flex; align-items: center; gap: 8px; }
+.metadata-imports svg { flex: 0 0 auto; }
+.metadata-imports .mi-section {
+  min-width: 0;
+  margin-top: 20px;
+  padding: 20px;
+  background: #fff;
+  border-block: 1px solid var(--line);
+}
+.metadata-imports .mi-section-head { margin-bottom: 18px; }
+.metadata-imports fieldset { min-width: 0; }
+.metadata-imports .mi-form-fields { border: 0; padding: 0; margin: 0; }
+.metadata-imports .mi-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.metadata-imports .mi-field { display: flex; flex-direction: column; min-width: 0; gap: 7px; }
+.metadata-imports .mi-field > span { font-weight: 600; }
+.metadata-imports .mi-field b { margin-left: 6px; font-size: 12px; font-weight: 400; color: #64758a; }
+.metadata-imports input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid #bdcddd;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.metadata-imports input[type="file"] { font-size: 13px; }
+.metadata-imports input[type="file"]::file-selector-button { margin-right: 8px; cursor: pointer; }
+.metadata-imports small,
+.metadata-imports .mi-muted,
+.metadata-imports .mi-file-state,
+.metadata-imports .mi-submit > span { color: #5e7286; font-size: 13px; }
+.metadata-imports .mi-file-state { margin-top: 10px; }
+.metadata-imports .mi-disclosure { border-block-start: 1px solid var(--line); margin-top: 16px; }
+.metadata-imports summary { min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 600; }
+.metadata-imports .mi-rule-fields { display: grid; gap: 20px; padding-block: 8px 16px; }
+.metadata-imports .mi-check-group { margin: 0; padding: 0; border: 0; }
+.metadata-imports .mi-check-group legend { margin-bottom: 5px; font-weight: 600; }
+.metadata-imports .mi-checks { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.metadata-imports .mi-checks label { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; min-width: 0; }
+.metadata-imports input[type="checkbox"] { flex: 0 0 17px; width: 17px; height: 17px; margin: 0; accent-color: var(--blue2); }
+.metadata-imports .mi-safety-checks { flex-direction: column; justify-content: center; gap: 0; }
+.metadata-imports .mi-custom-subject { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.metadata-imports .mi-custom-subject > label { flex: 1 1 180px; }
+.metadata-imports .mi-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.metadata-imports .btn,
+.metadata-imports .outline-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: normal;
+  letter-spacing: 0;
+}
+.metadata-imports .btn.primary { background: var(--blue2); color: #fff; border: 1px solid var(--blue2); }
+.metadata-imports .outline-btn { background: #fff; border: 1px solid #bdcddd; color: #295477; }
+.metadata-imports button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.metadata-imports :is(button, input, summary, [tabindex]):focus-visible { outline: 2px solid var(--blue2); outline-offset: 3px; }
+.metadata-imports .mi-submit,
+.metadata-imports .mi-template-action,
+.metadata-imports .mi-batch-actions { margin-top: 16px; }
+.metadata-imports .mi-notice {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  margin-block: 14px;
+  border-left: 3px solid #7b9fbd;
+  background: #f4f8fc;
+}
+.metadata-imports .mi-notice > svg { margin-top: 3px; }
+.metadata-imports .mi-notice p { flex: 1 1 160px; min-width: 0; }
+.metadata-imports .mi-notice--error { color: #a02b30; background: #fff4f4; border-color: #c75256; }
+.metadata-imports .mi-notice--success { color: #23613b; background: #f0f8f3; border-color: #3b8654; }
+.metadata-imports .mi-notice--info { color: #285b82; }
+.metadata-imports .mi-empty { padding-block: 18px; color: #5e7286; }
+.metadata-imports .mi-status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 13px; line-height: 1.5; }
+.metadata-imports .mi-status--validated { color: #25557e; background: #edf5fc; }
+.metadata-imports .mi-status--invalid { color: #a02b30; background: #fff0f0; }
+.metadata-imports .mi-status--applied { color: #23613b; background: #edf7f0; }
+.metadata-imports .mi-batch-heading { align-items: flex-start; }
+.metadata-imports .mi-batch-heading h3 { flex: 1 1 180px; min-width: 0; }
+.metadata-imports .mi-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin: 16px 0; }
+.metadata-imports .mi-facts > div { min-width: 0; }
+.metadata-imports dt { color: #5e7286; font-size: 13px; }
+.metadata-imports dd { margin: 3px 0 0; }
+.metadata-imports .mi-hash,
+.metadata-imports .mi-wide { grid-column: 1 / -1; }
+.metadata-imports code { font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+.metadata-imports .mi-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 4px 0; border: 0; background: transparent; color: var(--blue2); text-align: left; font: inherit; }
+.metadata-imports .mi-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; padding-block: 14px; border-block: 1px solid var(--line); }
+.metadata-imports .mi-counts > div { min-width: 0; }
+.metadata-imports .mi-counts--result { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.metadata-imports .mi-counts dd { font-size: 24px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.metadata-imports .mi-table-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; margin-top: 10px; }
+.metadata-imports table { width: 100%; min-width: 560px; table-layout: fixed; border-collapse: collapse; font-size: 13px; text-align: left; }
+.metadata-imports th,
+.metadata-imports td { padding: 12px 10px; border-bottom: 1px solid var(--line); white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.metadata-imports th { background: #f4f8fc; color: #4a637a; font-weight: 600; }
+.metadata-imports tr[aria-selected="true"] { background: #f0f7ff; }
+.metadata-imports td small { display: block; margin-top: 5px; }
+.metadata-imports .mi-errors-table th:first-child,
+.metadata-imports .mi-records-table th:first-child { width: 86px; }
+.metadata-imports .mi-errors-table th:nth-child(2) { width: 160px; }
+.metadata-imports .mi-records-table th:nth-child(3) { width: 90px; }
+.metadata-imports .mi-history-table { min-width: 800px; }
+.metadata-imports .mi-history-table th:first-child { width: 26%; }
+.metadata-imports .mi-history-table th:nth-child(2) { width: 120px; }
+.metadata-imports .mi-history-table th:nth-child(4) { width: 180px; }
+.metadata-imports .mi-history-table th:last-child { width: 112px; }
+.metadata-imports .mi-record-fields { margin: 0; }
+.metadata-imports .mi-record-fields > div + div { margin-top: 10px; }
+.metadata-imports .mi-record-fields dd { white-space: pre-wrap; }
+.metadata-imports .mi-result-section { margin-top: 18px; }
+.metadata-imports .mi-apply-area { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 18px; }
+.metadata-imports .mi-apply-area > p { margin-block: 10px; }
+.metadata-imports .mi-confirm { border-left: 3px solid var(--blue2); padding: 12px; background: #f4f8fc; }
+.metadata-imports .mi-confirm .mi-actions { margin-top: 12px; }
+.metadata-imports .mi-success-text { color: #23613b; font-weight: 600; }
+.metadata-imports .mi-error-text { color: #a02b30; font-weight: 600; }
+.metadata-imports .mi-pagination { margin-top: 16px; }
+.metadata-imports .mi-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.metadata-imports .mi-spinning { animation: metadata-import-spin 1s linear infinite; }
+@keyframes metadata-import-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .metadata-imports .mi-spinning { animation: none; } }
+@media (max-width: 640px) {
+  .metadata-imports .mi-top h1 { font-size: 22px; }
+  .metadata-imports .mi-section { padding: 16px 12px; }
+  .metadata-imports .mi-form-grid,
+  .metadata-imports .mi-facts { grid-template-columns: minmax(0, 1fr); }
+  .metadata-imports .mi-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metadata-imports input:not([type="file"]):not([type="checkbox"]) { font-size: 16px; }
+  .metadata-imports .mi-checks { gap: 4px 14px; }
+  .metadata-imports .mi-batch-actions > button { flex: 1 1 100px; }
+  .metadata-imports .mi-batch-actions > button:last-child { flex-basis: 100%; }
+  .metadata-imports .mi-submit { align-items: stretch; flex-direction: column; }
+  .metadata-imports .mi-pagination { align-items: stretch; flex-direction: column; }
+  .metadata-imports .mi-pagination .mi-actions { justify-content: space-between; }
+}

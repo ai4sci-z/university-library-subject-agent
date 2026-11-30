@@ -1,0 +1,440 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1785120925866,
+      "tag": "0000_initial_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1785151180718,
+      "tag": "0001_profile_identity_and_knowledge_base",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1785157396707,
+      "tag": "0002_review_likes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1785196882524,
+      "tag": "0003_browse_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1785308676380,
+      "tag": "0004_nebulous_frightful_four",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1785318723735,
+      "tag": "0005_dusty_texas_twister",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1785484800000,
+      "tag": "0006_single_device_login",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1785571200000,
+      "tag": "0007_knowledge_graph_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1785571200000,
+      "tag": "0008_concurrency_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1785657600000,
+      "tag": "0009_graph_versioned_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1785744000000,
+      "tag": "0010_security_scale_graph",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1785830400000,
+      "tag": "0011_llm_ops_persistence",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1785852499000,
+      "tag": "0012_agent_run_persistence",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1785924000000,
+      "tag": "0013_chat_stream_recovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "5",
+      "when": 1785967200000,
+      "tag": "0014_research_project_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "5",
+      "when": 1785978000000,
+      "tag": "0015_research_artifacts_claim_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "5",
+      "when": 1785985200000,
+      "tag": "0016_manuscript_proposals_agent_binding",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "5",
+      "when": 1785988800000,
+      "tag": "0017_manuscript_autosave_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1785992400000,
+      "tag": "0018_pretty_silver_surfer",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1786196802681,
+      "tag": "0019_durable_research_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1786196995871,
+      "tag": "0020_research_plan_relations",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "5",
+      "when": 1786206656475,
+      "tag": "0021_chubby_jean_grey",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "5",
+      "when": 1786220884810,
+      "tag": "0022_research_evidence_regions",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "5",
+      "when": 1786302114054,
+      "tag": "0023_research_node_decision_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "5",
+      "when": 1786304383220,
+      "tag": "0024_mysterious_valkyrie",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1786311774015,
+      "tag": "0025_massive_puma",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1786320479582,
+      "tag": "0026_sweet_titania",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "5",
+      "when": 1786339793412,
+      "tag": "0027_bitter_invisible_woman",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "5",
+      "when": 1786385219844,
+      "tag": "0028_cynical_glorian",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "5",
+      "when": 1786400266433,
+      "tag": "0029_wise_masked_marvel",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "5",
+      "when": 1786486780329,
+      "tag": "0030_tricky_wild_child",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "5",
+      "when": 1786494739217,
+      "tag": "0031_flowery_tag",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "5",
+      "when": 1786540289975,
+      "tag": "0032_lowly_luminals",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "5",
+      "when": 1786541770949,
+      "tag": "0033_stiff_siren",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "5",
+      "when": 1786543728782,
+      "tag": "0034_journal_navigation_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "5",
+      "when": 1786545464093,
+      "tag": "0035_left_eddie_brock",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "5",
+      "when": 1786546713461,
+      "tag": "0036_big_omega_red",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "5",
+      "when": 1786548152577,
+      "tag": "0037_curved_randall",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "5",
+      "when": 1786548192380,
+      "tag": "0038_acoustic_plazm",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "5",
+      "when": 1786551078206,
+      "tag": "0039_parched_freak",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "5",
+      "when": 1786557398766,
+      "tag": "0040_majestic_silk_fever",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "5",
+      "when": 1786561467751,
+      "tag": "0041_absent_cannonball",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "5",
+      "when": 1786562337885,
+      "tag": "0042_academic_forum_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "5",
+      "when": 1786564023200,
+      "tag": "0043_academic_seminar_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "5",
+      "when": 1786646400000,
+      "tag": "0044_academic_workshop_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "5",
+      "when": 1786937377108,
+      "tag": "0045_research_eval_budget_governor",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "5",
+      "when": 1786980498666,
+      "tag": "0046_bored_joshua_kane",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "5",
+      "when": 1787335317755,
+      "tag": "0047_mute_stardust",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "5",
+      "when": 1787340222817,
+      "tag": "0048_messy_pete_wisdom",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "5",
+      "when": 1787344945268,
+      "tag": "0049_research_eval_product_lineage_freeze",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "5",
+      "when": 1787346645330,
+      "tag": "0050_square_molecule_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "5",
+      "when": 1789465895869,
+      "tag": "0051_blushing_phil_sheldon",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "5",
+      "when": 1789475737791,
+      "tag": "0052_open_academic_resource_provenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "5",
+      "when": 1789560359998,
+      "tag": "0053_metadata_import_batches",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "5",
+      "when": 1789563255493,
+      "tag": "0054_graph_update_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "5",
+      "when": 1789571439016,
+      "tag": "0055_research_index_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "5",
+      "when": 1789572955877,
+      "tag": "0056_research_embedding_space",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "5",
+      "when": 1789782319324,
+      "tag": "0057_agent_run_replan_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "5",
+      "when": 1789788401593,
+      "tag": "0058_agent_run_replan_operation",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "5",
+      "when": 1789792505354,
+      "tag": "0059_research_replan_generation_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "5",
+      "when": 1790809701444,
+      "tag": "0060_curvy_roland_deschain",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "5",
+      "when": 1790812880949,
+      "tag": "0061_petite_gertrude_yorkes",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "format": "subject-agent.container-security-policy.v1",
+  "defaults": {
+    "readOnly": true,
+    "capDropAll": true,
+    "noNewPrivileges": true,
+    "requireResources": true,
+    "requireLogRotation": true,
+    "requireTmpfs": true
+  },
+  "services": {
+    "redis": { "writablePaths": ["/data", "/tmp"], "networks": ["private"] },
+    "mysql": {
+      "readOnly": false,
+      "capDropAll": false,
+      "noNewPrivileges": false,
+      "writablePaths": ["/var/lib/mysql", "/tmp"],
+      "networks": ["private", "graph-updates"],
+      "exception": {
+        "code": "database-runtime-writes",
+        "reason": "MySQL entrypoint and InnoDB require a writable datadir and runtime socket; read_only is intentionally not enabled until a real cold-start and migration run proves an equivalent layout.",
+        "approvedBy": "D-04 local policy",
+        "review": "required at target-server acceptance"
+      }
+    },
+    "searxng": { "writablePaths": ["/etc/searxng", "/var/cache/searxng", "/tmp"], "networks": ["private"] },
+    "image-sanitizer": { "writablePaths": ["/tmp"], "networks": ["image-sanitize"] },
+    "backend": { "writablePaths": ["/data/research-objects", "/tmp"], "networks": ["private", "image-sanitize"] },
+    "ingestion-worker": { "writablePaths": ["/data/research-objects", "/tmp"], "networks": ["private"] },
+    "index-worker": { "writablePaths": ["/tmp"], "networks": ["private"] },
+    "summary-worker": { "writablePaths": ["/tmp"], "networks": ["private"] },
+    "revision-worker": { "writablePaths": ["/tmp"], "networks": ["private"] },
+    "eval-worker": { "writablePaths": ["/tmp"], "networks": ["private"] },
+    "graph-update-worker": { "writablePaths": ["/tmp"], "networks": ["graph-updates"] },
+    "word-worker": { "writablePaths": ["/data/research-objects", "/tmp"], "networks": ["private"] },
+    "image-worker": { "writablePaths": ["/tmp"], "networks": ["private"] },
+    "migrate": { "writablePaths": ["/tmp"], "networks": ["private"] },
+    "ops": { "writablePaths": ["/tmp"], "networks": ["private"] },
+    "frontend": {
+      "capAdd": ["NET_BIND_SERVICE"],
+      "writablePaths": ["/tmp", "/var/cache/nginx", "/var/run"],
+      "publicPorts": [80],
+      "networks": ["private"]
+    },
+    "backup": { "capAdd": ["DAC_READ_SEARCH"], "writablePaths": ["/backups", "/tmp"], "networks": ["private"] }
+  }
+}

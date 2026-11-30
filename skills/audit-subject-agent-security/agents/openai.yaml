@@ -1,0 +1,4 @@
+interface:
+  display_name: "学科智能体 Web/API 安全审计"
+  short_description: "系统审计鉴权、越权、会话、限流、上传与安全响应头"
+  default_prompt: "Use $audit-subject-agent-security to audit this research-agent web application and leave regression tests."

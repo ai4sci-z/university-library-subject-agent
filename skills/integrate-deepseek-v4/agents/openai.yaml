@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeepSeek V4 集成"
+  short_description: "安全接入、升级和验证 DeepSeek V4 官方 API"
+  default_prompt: "Use $integrate-deepseek-v4 to integrate and verify the official DeepSeek V4 API."

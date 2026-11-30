@@ -1,0 +1,1 @@
+ALTER TABLE `user_publications` ADD `admin_notes` text;

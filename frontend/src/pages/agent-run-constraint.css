@@ -1,0 +1,113 @@
+.research-run-constraint {
+  overflow-wrap: anywhere;
+}
+
+.research-run-constraint .constraint-scope {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.research-run-constraint .constraint-scope label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #ddd6fe;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.research-run-constraint .constraint-scope label:has(:checked) {
+  border-color: #8b5cf6;
+  background: #f5f3ff;
+  color: #5b21b6;
+}
+
+.research-run-constraint .constraint-scope label:has(:focus-visible) {
+  outline: 2px solid #0284c7;
+  outline-offset: 2px;
+}
+
+.research-run-constraint .constraint-scope label:has(:disabled) {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.research-run-constraint input[type="radio"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #7c3aed;
+}
+
+.research-run-constraint select,
+.research-run-constraint input:not([type="radio"]),
+.research-run-constraint button {
+  min-height: 44px;
+}
+
+.research-run-constraint select,
+.research-run-constraint textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.research-run-constraint .constraint-diff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.research-run-constraint .constraint-diff > div {
+  min-width: 0;
+}
+
+.research-run-constraint .constraint-diff del,
+.research-run-constraint .constraint-diff ins {
+  display: block;
+  margin-top: 4px;
+  padding: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.research-run-constraint .constraint-diff del {
+  color: #9f1239;
+  background: #fff1f2;
+}
+
+.research-run-constraint .constraint-diff ins {
+  color: #065f46;
+  background: #ecfdf5;
+  text-decoration: none;
+}
+
+.research-run-constraint code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.research-run-constraint .constraint-node > b {
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .research-run-constraint .constraint-diff {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .research-run-constraint select,
+  .research-run-constraint textarea,
+  .research-run-constraint input:not([type="radio"]) {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `research_chunk_embeddings` ADD `space_hash` varchar(64);

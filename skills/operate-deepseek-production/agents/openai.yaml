@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeepSeek 生产运维"
+  short_description: "部署、巡检、故障分类和回滚 DeepSeek 生产通道"
+  default_prompt: "Use $operate-deepseek-production to deploy and verify the DeepSeek production channel."

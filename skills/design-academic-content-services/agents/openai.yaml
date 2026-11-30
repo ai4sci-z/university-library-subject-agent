@@ -1,0 +1,4 @@
+interface:
+  display_name: "学术内容服务深化"
+  short_description: "深化高校图书馆五模块的信息架构、内容来源、权利与验收流程"
+  default_prompt: "使用 $design-academic-content-services 调研并深化指定学术门户模块，保持既有视觉风格并给出可验收实现。"

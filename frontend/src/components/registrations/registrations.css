@@ -1,0 +1,41 @@
+.attendee-registration-list { margin: 0; padding: 0; list-style: none; }
+.attendee-registration-row { min-width: 0; padding: 20px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.attendee-registration-row:first-child { padding-top: 0; }
+.attendee-registration-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.attendee-registration-heading { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px 16px; }
+.attendee-registration-heading h4 { flex: 1 1 220px; min-width: 0; margin: 0; font-size: 16px; line-height: 1.6; }
+.attendee-registration-heading a { color: var(--blue); }
+.attendee-registration-heading a:hover { text-decoration: underline; }
+.attendee-status { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 28px; padding: 3px 9px; border-radius: 5px; font-size: 13px; color: #526477; background: #eef2f5; }
+.attendee-status--pending { color: #805718; background: #fff4d8; }
+.attendee-status--approved { color: #176344; background: #e8f6ee; }
+.attendee-status--rejected { color: #a33434; background: #fceeee; }
+.attendee-registration-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin: 16px 0; }
+.attendee-registration-facts div { min-width: 0; }
+.attendee-registration-facts dt { margin-bottom: 4px; color: var(--muted); font-size: 13px; }
+.attendee-registration-facts dd { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.7; }
+.attendee-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin-top: 14px; }
+.attendee-actions > * { min-width: 0; max-width: 100%; }
+.attendee-actions > a { align-self: center; }
+.attendee-icon-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; max-width: 100%; white-space: normal; }
+.attendee-icon-button svg { flex-shrink: 0; }
+.attendee-command { min-width: 0; }
+.attendee-command button:disabled, .attendee-actions button:disabled { opacity: .65; cursor: not-allowed; }
+.attendee-error, .event-registration-card .attendee-error { margin: 8px 0; color: #aa2929; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.attendee-confirmation { font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+.attendee-unavailable { margin: 8px 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.attendee-change-notice { padding: 12px 14px; border-left: 3px solid #d4a34a; background: #fffaf0; color: #79561f; font-size: 14px; }
+.attendee-change-notice p { margin: 6px 0 0; white-space: pre-wrap; line-height: 1.7; }
+.attendee-review-note { margin: 12px 0; padding: 12px 14px; border-left: 3px solid #4c7eb5; background: #f2f7fc; color: #294e73; font-size: 14px; overflow-wrap: anywhere; }
+.attendee-review-note p { margin: 6px 0 0; white-space: pre-wrap; line-height: 1.7; }
+.attendee-detail-page .event-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.attendee-detail-page .event-facts b, .attendee-detail-page .event-registration-card { overflow-wrap: anywhere; }
+.attendee-detail-page .attendee-feedback { margin: 12px 0; }
+.attendee-detail-page .event-registration-card .attendee-actions > * { flex: 1 1 100%; }
+.attendee-detail-page .event-registration-card .attendee-command button { width: 100%; }
+@media (max-width: 560px) {
+  .attendee-registration-facts, .attendee-detail-page .event-facts { grid-template-columns: minmax(0, 1fr); }
+  .attendee-registration-heading h4 { flex-basis: 100%; }
+  .attendee-registration-row .attendee-actions > button, .attendee-registration-row .attendee-command { flex: 1 1 130px; }
+  .attendee-registration-row .attendee-command button { width: 100%; }
+}

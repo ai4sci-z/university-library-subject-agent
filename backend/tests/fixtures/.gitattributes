@@ -1,0 +1,3 @@
+# Preserve encrypted PDF bytes and required cross-reference padding on checkout.
+research-pdf-password.pdf binary
+research-pdf-empty-password.pdf binary

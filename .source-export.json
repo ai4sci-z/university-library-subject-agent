@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "preparedDate": "2026-11-30",
+  "sourceCommit": "342c466d39a09e4c53d8ca8130cdda43415e5564",
+  "snapshotPolicy": "current-source-snapshot-without-original-git-history",
+  "privateDocumentsExcluded": true,
+  "generatedRuntimeArtifactsExcluded": true,
+  "applicationSourceUnchanged": true,
+  "retainedOriginalFiles": 1321,
+  "retainedFileManifest": "docs/source-files.sha256",
+  "excludedCategories": [
+    "procurement-documents-and-attachments",
+    "generated-test-reports-and-screenshots",
+    "local-credentials-and-runtime-data",
+    "original-customer-attachments"
+  ]
+}

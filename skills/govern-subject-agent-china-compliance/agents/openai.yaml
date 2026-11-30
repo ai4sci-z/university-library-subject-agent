@@ -1,0 +1,4 @@
+interface:
+  display_name: "中国市场大模型合规治理"
+  short_description: "按中国现行法规审计并加固大模型内容、数据与上线治理"
+  default_prompt: "使用 $govern-subject-agent-china-compliance 审计并加固当前项目的中国市场大模型合规性。"

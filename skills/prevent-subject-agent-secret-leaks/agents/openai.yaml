@@ -1,0 +1,4 @@
+interface:
+  display_name: "学科智能体密钥防泄露"
+  short_description: "持续扫描源码、镜像、部署配置、测试产物与运行日志中的凭据"
+  default_prompt: "Use $prevent-subject-agent-secret-leaks to scan this project for secrets and harden its release gates."

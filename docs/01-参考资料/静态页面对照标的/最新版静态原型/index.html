@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="高校图书馆学科智能体平台静态原型" />
+    <title>学科智能体服务</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="home">
+    <header class="topbar">
+      <a class="logo" href="#/home" aria-label="学科智能体服务首页"><span>✦</span><b>学科智能体服务</b></a>
+      <nav id="mainNav" aria-label="主导航"></nav>
+      <div class="top-actions">
+        <button class="icon-btn" id="globalSearch" aria-label="搜索">⌕</button>
+        <a class="login-link" href="#/login">登录</a>
+        <a class="avatar" href="#/profile" aria-label="个人中心">1</a>
+      </div>
+    </header>
+    <main id="app" tabindex="-1"></main>
+    <footer class="footer">
+      <div class="footer-inner">
+        <div><a class="logo footer-logo" href="#/home"><span>✦</span><b>学科智能体服务</b></a><p>智联学科资源，赋能学术探索。</p></div>
+        <div><b>学科导航</b><a href="#/resources">学科资源</a><a href="#/journals">期刊导航</a><a href="#/frontier">前沿动态</a></div>
+        <div><b>支持服务</b><a href="#/chat">智能问答</a><a href="#/experts">专家咨询</a><a href="#/help">帮助中心</a></div>
+        <div><b>联系我们</b><span>高校图书馆 · 学科服务部</span><span>lib-service@university.edu.cn</span></div>
+      </div>
+      <div class="copyright">© 2026 高校图书馆学科智能体平台 · 静态原型</div>
+    </footer>
+    <div class="modal-backdrop" id="modalBackdrop" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="script.js"></script>
+  </body>
+</html>

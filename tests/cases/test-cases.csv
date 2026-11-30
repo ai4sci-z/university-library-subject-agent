@@ -1,0 +1,20 @@
+id,module,role,level,priority,requirement,automation,status,evidence
+AUTH-001,认证与角色,游客,e2e,P0,未登录状态不可进入个人中心专家端或管理端,partial,partial,API 层游客拒绝已由 security-test.ts 自动化；前端路由守卫由结构检查覆盖，浏览器 e2e 待补
+AUTH-002,认证与角色,普通用户,integration,P0,有效注册用户通过数据库核验后登录,automated,passing,backend/scripts/workflow-test.ts 注册登录步骤
+AUTH-003,认证与角色,普通用户,integration,P0,错误账号或密码必须拒绝且不能降级为演示身份,automated,passing,backend/scripts/security-test.ts 错误密码拒绝
+RBAC-001,权限治理,普通用户与专家,integration,P0,非管理员调用管理接口返回禁止访问,automated,passing,security-test.ts 普通用户调用管理与专家接口均 FORBIDDEN
+RES-001,学科资源,游客,e2e,P1,学科和类型筛选后数量卡片及详情实体保持一致,planned,planned,
+RES-002,学科资源,普通用户,integration,P1,收藏与举报写入数据库并在个人中心或后台形成闭环,automated,passing,smoke-test.ts 收藏闭环 + workflow-test.ts 举报闭环
+JRN-001,期刊导航,游客,e2e,P1,切换学科后期刊列表和详情入口对应当前学科,planned,planned,
+JRN-002,期刊导航,普通用户,integration,P1,期刊评价提交后进入管理员审核流程,automated,passing,workflow-test.ts 期刊评价提交审核公开步骤
+CHAT-001,智能问答,普通用户,integration,P1,多轮会话持久化且不同用户不可读取彼此消息,planned,planned,
+EVT-001,学术活动,普通用户,integration,P1,活动报名校验容量时间重复报名和必填信息,automated,passing,workflow-test.ts 重复报名 + security-test.ts 容量满/已结束/重复三负例
+EVT-002,学术活动,管理员,integration,P1,活动审核和状态修改同步影响用户端可见结果,automated,passing,workflow-test.ts 管理员审核后用户状态同步步骤
+FRT-001,前沿动态,游客,e2e,P2,类型与学科筛选后的每张卡片均可进入对应详情,planned,planned,
+GPH-001,知识图谱,游客,acceptance,P2,节点关系和资源跳转符合甲方图谱页面要求,manual,planned,
+EXP-001,专家咨询,普通用户,integration,P1,咨询提交后仅分配专家和管理员可查看,automated,passing,security-test.ts 工作台仅含本人会话且游客与普通用户被拒
+EXP-002,专家咨询,专家,integration,P0,专家只能处理分配给本人的咨询和本人资料,automated,passing,security-test.ts 越权回复他人会话被拒 + workflow-test.ts 本人回复链路
+HELP-001,帮助与反馈,游客,e2e,P2,四个帮助栏目切换搜索和折叠内容正确响应,planned,planned,
+ADM-001,管理治理,管理员,e2e,P1,主要列表具备搜索筛选分页详情编辑状态和删除确认,planned,planned,
+DEP-001,部署运维,运维,integration,P0,干净环境完成依赖安装构建迁移初始化和健康检查,automated,passing,2026-07-27 生产 Compose 干净构建迁移初始化健康检查与双冒烟通过
+SRC-001,多源数据接入,管理员,acceptance,P0,API与结构化文件经过映射质量修正入库复导后可统一检索导出并按批次审计,automated,passing,backend/tests/d02-source-ingestion-acceptance.integration.test.ts；内部fixture闭环不替代采购人真实源验收

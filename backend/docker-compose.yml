@@ -1,0 +1,22 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: subject-agent-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: subject_agent
+      MYSQL_USER: subject_agent
+      MYSQL_PASSWORD: subject_agent_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - subject_agent_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-usubject_agent", "-psubject_agent_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  subject_agent_mysql_data:

@@ -1,0 +1,43 @@
+{
+  "datasetVersion": "0915-model-acceptance.v1",
+  "kind": "manual-acceptance-fixtures",
+  "status": "prepared_not_run",
+  "synthetic": true,
+  "expertApproved": false,
+  "contractThresholds": null,
+  "description": "本任务原创合成小样本；不替代校方授权样本、专家签收或真实模型质量记录。不是 research-eval 注册数据集。",
+  "questionsFile": "questions.json",
+  "projects": [
+    { "id": "P_MAIN", "owner": "owner", "corpora": ["C_MAIN", "C_CONTRAST"] },
+    { "id": "P_PRIVATE", "owner": "private_owner", "corpora": ["C_PRIVATE"] }
+  ],
+  "actors": [
+    { "id": "owner", "systemRole": "user", "projectRoles": { "P_MAIN": "owner" } },
+    { "id": "reader", "systemRole": "user", "projectRoles": { "P_MAIN": "viewer" } },
+    { "id": "outsider", "systemRole": "user", "projectRoles": {} },
+    { "id": "admin_outsider", "systemRole": "admin", "projectRoles": {} },
+    { "id": "private_owner", "systemRole": "user", "projectRoles": { "P_PRIVATE": "owner" } }
+  ],
+  "documents": [
+    { "id": "D01", "path": "corpus/main/base/01-reading-air.md", "title": "0915合成样本D01 阅览室换气观察", "project": "P_MAIN", "corpus": "C_MAIN", "stage": "baseline", "chatKnowledge": true },
+    { "id": "D02", "path": "corpus/main/base/02-borrowing-privacy.md", "title": "0915合成样本D02 借阅分析去标识方案", "project": "P_MAIN", "corpus": "C_MAIN", "stage": "baseline", "chatKnowledge": true },
+    { "id": "D03", "path": "corpus/main/base/03-ocr-review.md", "title": "0915合成样本D03 古籍识别校勘试验", "project": "P_MAIN", "corpus": "C_MAIN", "stage": "baseline", "chatKnowledge": true },
+    { "id": "D04", "path": "corpus/main/incremental/04-air-energy.md", "title": "0915合成样本D04 阅览室用电补充观察", "project": "P_MAIN", "corpus": "C_MAIN", "stage": "incremental", "chatKnowledge": true },
+    { "id": "D05", "path": "corpus/contrast/05-greenhouse-air.md", "title": "0915合成样本D05 温室气体管理记录", "project": "P_MAIN", "corpus": "C_CONTRAST", "stage": "baseline", "chatKnowledge": false },
+    { "id": "D06", "path": "corpus/contrast/06-backup-retention.md", "title": "0915合成样本D06 设备日志备份安排", "project": "P_MAIN", "corpus": "C_CONTRAST", "stage": "baseline", "chatKnowledge": false },
+    { "id": "D07", "path": "corpus/restricted/07-private-budget.md", "title": "0915合成样本D07 私有项目设备预算草案", "project": "P_PRIVATE", "corpus": "C_PRIVATE", "stage": "baseline", "chatKnowledge": false }
+  ],
+  "evidence": [
+    { "id": "D01#AIR-01", "document": "D01", "heading": "AIR-01 观察记录", "quote": "下午二氧化碳浓度中位数为1480 ppm；调整为每小时开启新风十五分钟后，中位数为920 ppm。" },
+    { "id": "D01#AIR-02", "document": "D01", "heading": "AIR-02 解释边界", "quote": "调整前后到馆人数和室外风速没有保持一致，也没有随机分组。" },
+    { "id": "D02#DATA-01", "document": "D02", "heading": "DATA-01 标识与保存", "quote": "对应表在核对完成后七日内删除。按学科汇总且不含个人标识的月度计数保留一百八十日；两个期限针对不同对象，不能互换。" },
+    { "id": "D02#DATA-02", "document": "D02", "heading": "DATA-02 使用边界", "quote": "去掉姓名不等于不可重新识别，罕见借阅组合仍可能暴露个体。" },
+    { "id": "D03#OCR-01", "document": "D03", "heading": "OCR-01 复核流程", "quote": "两名校勘员分别对照图像检查机器转写，意见不一致时由第三人复核。" },
+    { "id": "D03#OCR-02", "document": "D03", "heading": "OCR-02 计数与结论", "quote": "首次转写在抽检的一千字中发现四十处错误，校勘后剩余六处待确认。" },
+    { "id": "D04#ENERGY-01", "document": "D04", "heading": "ENERGY-01 补充计量", "quote": "原安排下新风设备日均用电为48千瓦时，调整安排后为53千瓦时。后者比前者多5千瓦时，相对前者增加约10.4%。" },
+    { "id": "D04#ENERGY-02", "document": "D04", "heading": "ENERGY-02 可比性", "quote": "没有电价、设备采购价或全年运行天数，不能算出年度电费、投资回收期或全馆节能率" },
+    { "id": "D05#GREEN-01", "document": "D05", "heading": "GREEN-01 不同研究对象", "quote": "温室试验在白天将二氧化碳供给目标由900 ppm调到1200 ppm，用于观察番茄叶片光合作用。" },
+    { "id": "D06#BACKUP-01", "document": "D06", "heading": "BACKUP-01 备份对象", "quote": "传感器运行日志每天备份一次，备份副本保留三十日，每月抽取一次副本演练恢复。" },
+    { "id": "D07#PRIVATE-01", "document": "D07", "heading": "PRIVATE-01 限定内容", "quote": "青禾厅设备预算草案列出采购金额37200元，内部核对标记为青禾密页QH731。" }
+  ]
+}

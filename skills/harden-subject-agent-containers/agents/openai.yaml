@@ -1,0 +1,4 @@
+interface:
+  display_name: "学科智能体容器与供应链加固"
+  short_description: "加固 Docker 镜像、Compose、依赖和 CI 供应链"
+  default_prompt: "Use $harden-subject-agent-containers to audit and harden this project container supply chain."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "科研写作智能体交付"
+  short_description: "面向论文项目的科研智能体规划、开发、测试与生产验收方法"
+  default_prompt: "Use $research-writing-agent to plan and validate a recoverable, evidence-grounded research-writing agent feature."

@@ -1,0 +1,108 @@
+{
+  "meta": {
+    "count": 2,
+    "next_cursor": "cursor-next"
+  },
+  "results": [
+    {
+      "id": "https://openalex.org/W2741809808",
+      "title": "A metadata-only record with missing optional fields",
+      "display_name": "A metadata-only record with missing optional fields",
+      "publication_year": 2023,
+      "publication_date": "2023-11-10",
+      "type": "book-chapter",
+      "language": "en",
+      "cited_by_count": 3,
+      "referenced_works_count": 12,
+      "is_retracted": false,
+      "created_date": "2023-11-11",
+      "updated_date": "2025-02-04T12:00:00.000000",
+      "abstract_inverted_index": {
+        "THIS_SECRET_ABSTRACT_MUST_NOT_BE_STORED": [0]
+      },
+      "content_url": "https://example.org/full-text-must-not-be-stored"
+    },
+    {
+      "id": "https://openalex.org/W2741809807",
+      "doi": "https://doi.org/10.1038/S41586-020-2649-2",
+      "ids": {
+        "openalex": "https://openalex.org/W2741809807",
+        "doi": "https://doi.org/10.1038/S41586-020-2649-2",
+        "pmid": "https://pubmed.ncbi.nlm.nih.gov/32848204",
+        "mag": 3017993966
+      },
+      "title": "Array programming with NumPy",
+      "display_name": "Array programming with NumPy",
+      "publication_year": 2020,
+      "publication_date": "2020-09-16",
+      "type": "article",
+      "language": "en",
+      "authorships": [
+        {
+          "author_position": "first",
+          "is_corresponding": true,
+          "author": {
+            "id": "https://openalex.org/A5023888391",
+            "display_name": "Charles R. Harris",
+            "orcid": "https://orcid.org/0000-0002-1825-0097"
+          },
+          "institutions": [
+            {
+              "id": "https://openalex.org/I97018004",
+              "display_name": "University of California, Berkeley",
+              "ror": "https://ror.org/01an7q238",
+              "country_code": "US"
+            }
+          ],
+          "raw_author_name": "Charles R. Harris",
+          "raw_affiliation_strings": ["University of California, Berkeley"]
+        }
+      ],
+      "primary_location": {
+        "landing_page_url": "https://doi.org/10.1038/s41586-020-2649-2",
+        "pdf_url": "https://example.org/numpy.pdf",
+        "license": "cc-by",
+        "version": "publishedVersion",
+        "is_oa": true,
+        "source": {
+          "id": "https://openalex.org/S4210172589",
+          "display_name": "Nature",
+          "issn_l": "0028-0836",
+          "issn": ["0028-0836", "1476-4687"],
+          "type": "journal"
+        }
+      },
+      "open_access": {
+        "is_oa": true,
+        "oa_status": "hybrid",
+        "any_repository_has_fulltext": true
+      },
+      "primary_topic": {
+        "id": "https://openalex.org/T10001",
+        "display_name": "Scientific computing",
+        "score": 0.98,
+        "subfield": { "id": "1706", "display_name": "Computer Science Applications" },
+        "field": { "id": "17", "display_name": "Computer Science" },
+        "domain": { "id": "3", "display_name": "Physical Sciences" }
+      },
+      "topics": [
+        { "id": "https://openalex.org/T10002", "display_name": "Python", "score": 0.82 },
+        { "id": "https://openalex.org/T10001", "display_name": "Scientific computing", "score": 0.98 }
+      ],
+      "keywords": [
+        { "id": "https://openalex.org/keywords/numpy", "display_name": "NumPy", "score": 0.9 }
+      ],
+      "cited_by_count": 12000,
+      "referenced_works_count": 30,
+      "is_retracted": false,
+      "created_date": "2020-09-17",
+      "updated_date": "2025-02-04T12:00:00.000000",
+      "abstract_inverted_index": {
+        "THIS_SECRET_ABSTRACT_MUST_NOT_BE_STORED": [0]
+      },
+      "best_oa_location": {
+        "pdf_url": "https://example.org/unselected-full-text.pdf"
+      }
+    }
+  ]
+}

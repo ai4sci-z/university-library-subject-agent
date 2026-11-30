@@ -1,0 +1,1026 @@
+services:
+  redis:
+    image: ${REDIS_IMAGE:-redis:8-alpine@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: ${REDIS_MEMORY_LIMIT:-512m}
+    cpus: ${REDIS_CPU_LIMIT:-0.5}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - subject_agent_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  mysql:
+    image: ${MYSQL_IMAGE:-subject-agent-mysql:8.0}
+    build:
+      context: ..
+      dockerfile: deploy/mysql.Dockerfile
+      args:
+        SUBJECT_AGENT_MYSQL_IMAGE: ${SUBJECT_AGENT_MYSQL_IMAGE:-mysql@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b}
+    restart: unless-stopped
+    # MySQL deliberately remains writable: InnoDB, the datadir and the runtime
+    # socket need writes. The machine-readable D-04 policy records this as the
+    # only root-filesystem exception; target-server cold start remains required.
+    read_only: false
+    pids_limit: 512
+    mem_limit: ${MYSQL_MEMORY_LIMIT:-2g}
+    cpus: ${MYSQL_CPU_LIMIT:-1.5}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在.env.production中设置MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: subject_agent
+      MYSQL_USER: subject_agent
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:?请在.env.production中设置MYSQL_APP_PASSWORD}
+    volumes:
+      - subject_agent_mysql_data:/var/lib/mysql
+      - ./mysql-init/10-runtime-least-privilege.sql:/docker-entrypoint-initdb.d/10-runtime-least-privilege.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -usubject_agent -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+      - graph-updates
+
+  # 联网搜索引擎（SearXNG）。必须进 compose：之前它是手工 docker run 起的孤立容器，
+  # 机器重启后没人拉起来，前台"联网搜索"就静默失效——用户看到的就是"联网功能频繁掉线"。
+  # 纳入编排后随整站一起启停，restart 策略保证异常退出自动重来。
+  searxng:
+    image: ${SEARXNG_IMAGE:-subject-agent-searxng:latest}
+    build:
+      context: ..
+      dockerfile: deploy/searxng.Dockerfile
+      args:
+        SUBJECT_AGENT_SEARXNG_IMAGE: ${SUBJECT_AGENT_SEARXNG_IMAGE:-searxng/searxng@sha256:d0aaeb14880e6e92bde1518fcc7261e995783367d63d95203383607bef9c6516}
+        SUBJECT_AGENT_PYTHON_IMAGE: ${SUBJECT_AGENT_PYTHON_IMAGE:-mirror.gcr.io/library/python@sha256:2e740b2c28a426e74f11396c05e38afb3191acced75045b8d62df573c1dc8ce8}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: ${SEARXNG_MEMORY_LIMIT:-1g}
+    cpus: ${SEARXNG_CPU_LIMIT:-1.0}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    # 不映射宿主机端口：后端始终通过 Compose 私网服务名 searxng:8080 访问。
+    # 这样既避免与宝塔等宿主机面板端口冲突，也不会把检索服务意外暴露到公网。
+    volumes:
+      - ./searxng:/etc/searxng:rw
+      - searxng-cache:/var/cache/searxng
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+      # settings.yml 只保存官方占位符；真实密钥由目标环境运行时注入，不能进入仓库。
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?请在.env.production中设置SearXNG运行密钥}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  # 原始图片只进入这个隔离清洗进程。它不接数据库、不挂对象卷、也不接任何
+  # 模型/API 密钥；API 通过 Compose 私网和双向 HMAC 获取清洗后的静态 PNG。
+  image-sanitizer:
+    image: ${IMAGE_SANITIZER_IMAGE:-deploy-image-sanitizer:latest}
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      target: image-runtime
+      args:
+        SUBJECT_AGENT_NODE_IMAGE: ${SUBJECT_AGENT_NODE_IMAGE:-node@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1}
+        SUBJECT_AGENT_NPM_VERSION: ${SUBJECT_AGENT_NPM_VERSION:-12.2.0}
+        SUBJECT_AGENT_NPM_REGISTRY: ${SUBJECT_AGENT_NPM_REGISTRY:-https://registry.npmjs.org}
+        SUBJECT_AGENT_APK_MIRROR: ${SUBJECT_AGENT_APK_MIRROR:-}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: ${RESEARCH_IMAGE_SANITIZER_MEMORY_LIMIT:-1g}
+    cpus: ${RESEARCH_IMAGE_SANITIZER_CPU_LIMIT:-1.5}
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=${RESEARCH_IMAGE_SANITIZER_TMP_LIMIT:-512m}
+    environment:
+      NODE_ENV: production
+      HOME: /tmp/image-home
+      RESEARCH_IMAGE_SANITIZER_PORT: 8790
+      RESEARCH_IMAGE_SANITIZER_SHARED_SECRET: ${RESEARCH_IMAGE_SANITIZER_SHARED_SECRET:?请在.env.production中设置图片清洗服务共享密钥}
+      RESEARCH_IMAGE_SANITIZER_MAX_REQUEST_BYTES: ${RESEARCH_IMAGE_SANITIZER_MAX_REQUEST_BYTES:-26214400}
+      RESEARCH_IMAGE_SANITIZER_CLOCK_SKEW_MS: ${RESEARCH_IMAGE_SANITIZER_CLOCK_SKEW_MS:-300000}
+    healthcheck:
+      # HTTP 200 alone only proves the Node listener exists. Verify both libvips
+      # entry points too, otherwise a broken decoder image can appear healthy.
+      test: ["CMD-SHELL", "command -v vips >/dev/null 2>&1 && command -v vipsthumbnail >/dev/null 2>&1 && wget -qO- http://127.0.0.1:8790/healthz >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - image-sanitize
+
+  backend:
+    image: ${BACKEND_IMAGE:-deploy-backend:latest}
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      target: runtime
+      args:
+        SUBJECT_AGENT_NODE_IMAGE: ${SUBJECT_AGENT_NODE_IMAGE:-node@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1}
+        SUBJECT_AGENT_NPM_VERSION: ${SUBJECT_AGENT_NPM_VERSION:-12.2.0}
+        SUBJECT_AGENT_NPM_REGISTRY: ${SUBJECT_AGENT_NPM_REGISTRY:-https://registry.npmjs.org}
+        SUBJECT_AGENT_APK_MIRROR: ${SUBJECT_AGENT_APK_MIRROR:-}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: ${BACKEND_MEMORY_LIMIT:-2g}
+    cpus: ${BACKEND_CPU_LIMIT:-2.0}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=128m
+    environment:
+      NODE_ENV: production
+      PORT: 8787
+      DATABASE_URL: mysql://subject_agent:${MYSQL_APP_PASSWORD}@mysql:3306/subject_agent
+      JWT_SECRET: ${JWT_SECRET:?请在.env.production中设置JWT_SECRET}
+      CORS_ORIGIN: ${PUBLIC_ORIGIN:?请在.env.production中设置PUBLIC_ORIGIN}
+      FRONTEND_URL: ${PUBLIC_ORIGIN:?请在.env.production中设置PUBLIC_ORIGIN}
+      AUTH_PUBLIC_BASE_URL: ${AUTH_PUBLIC_BASE_URL:-}
+      AUTH_EMAIL_WEBHOOK_URL: ${AUTH_EMAIL_WEBHOOK_URL:-}
+      AUTH_EMAIL_WEBHOOK_SECRET: ${AUTH_EMAIL_WEBHOOK_SECRET:-}
+      OAUTH_ENABLED: ${OAUTH_ENABLED:-false}
+      OAUTH_PROVIDER_NAME: ${OAUTH_PROVIDER_NAME:-学校统一认证}
+      OAUTH_AUTHORIZE_URL: ${OAUTH_AUTHORIZE_URL:-}
+      OAUTH_TOKEN_URL: ${OAUTH_TOKEN_URL:-}
+      OAUTH_USERINFO_URL: ${OAUTH_USERINFO_URL:-}
+      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID:-}
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET:-}
+      OAUTH_REDIRECT_URI: ${OAUTH_REDIRECT_URI:-}
+      OAUTH_SCOPES: ${OAUTH_SCOPES:-openid profile email}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      CLAUDE_BASE_URL: ${CLAUDE_BASE_URL:-https://main.weiye.xyz/v1}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5}
+      CLAUDE_INCLUDE_STREAM_USAGE: ${CLAUDE_INCLUDE_STREAM_USAGE:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.6}
+      OPENAI_TRANSPORT: ${OPENAI_TRANSPORT:-}
+      OPENAI_LABEL: ${OPENAI_LABEL:-}
+      OPENAI_FAMILY: ${OPENAI_FAMILY:-}
+      OPENAI_HINT: ${OPENAI_HINT:-}
+      OPENAI_REASONING: ${OPENAI_REASONING:-false}
+      OPENAI_INCLUDE_STREAM_USAGE: ${OPENAI_INCLUDE_STREAM_USAGE:-false}
+      # 甲方 OpenAI 兼容通道：交付时只替换环境变量，不修改源码注册表。
+      CUSTOM_LLM_BASE_URL: ${CUSTOM_LLM_BASE_URL:-}
+      CUSTOM_LLM_MODEL: ${CUSTOM_LLM_MODEL:-}
+      CUSTOM_LLM_API_KEY: ${CUSTOM_LLM_API_KEY:-}
+      CUSTOM_LLM_LABEL: ${CUSTOM_LLM_LABEL:-}
+      CUSTOM_LLM_FAMILY: ${CUSTOM_LLM_FAMILY:-}
+      CUSTOM_LLM_HINT: ${CUSTOM_LLM_HINT:-}
+      CUSTOM_LLM_REASONING: ${CUSTOM_LLM_REASONING:-false}
+      CUSTOM_LLM_INCLUDE_STREAM_USAGE: ${CUSTOM_LLM_INCLUDE_STREAM_USAGE:-false}
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      SILICONFLOW_BASE_URL: ${SILICONFLOW_BASE_URL:-https://api.siliconflow.cn/v1}
+      RESEARCH_EMBED_BASE_URL: ${RESEARCH_EMBED_BASE_URL:-}
+      RESEARCH_EMBED_API_KEY: ${RESEARCH_EMBED_API_KEY:-}
+      RESEARCH_EMBED_MODEL: ${RESEARCH_EMBED_MODEL:-}
+      RESEARCH_EMBED_MODEL_VERSION: ${RESEARCH_EMBED_MODEL_VERSION:-}
+      RESEARCH_EMBED_BATCH_SIZE: ${RESEARCH_EMBED_BATCH_SIZE:-32}
+      RESEARCH_EMBED_TIMEOUT_MS: ${RESEARCH_EMBED_TIMEOUT_MS:-30000}
+      RESEARCH_EMBED_MAX_ATTEMPTS: ${RESEARCH_EMBED_MAX_ATTEMPTS:-3}
+      RUNTIME_INTEGRATION_TARGET_URL: ${RUNTIME_INTEGRATION_TARGET_URL:-}
+      RUNTIME_INTEGRATION_AUTH_TOKEN: ${RUNTIME_INTEGRATION_AUTH_TOKEN:-}
+      RUNTIME_INTEGRATION_TIMEOUT_MS: ${RUNTIME_INTEGRATION_TIMEOUT_MS:-15000}
+      RUNTIME_INTEGRATION_MAX_RESPONSE_BYTES: ${RUNTIME_INTEGRATION_MAX_RESPONSE_BYTES:-65536}
+      RUNTIME_INTEGRATION_FIELD_MAP_JSON: ${RUNTIME_INTEGRATION_FIELD_MAP_JSON:-}
+      # ⚠️ 每新增一个模型服务商的密钥，都必须在这里显式列一行传进容器。
+      # 只写进 .env.production 是不够的——compose 不会自动注入未声明的变量，
+      # 结果就是"本地能选到这个模型、线上却没有"（真实事故，2026-08-02）。
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_USER_SCOPE_SECRET: ${DEEPSEEK_USER_SCOPE_SECRET:?请在.env.production中设置DeepSeek匿名隔离密钥}
+      # 研究计划模型化由部署配置显式开启；默认 deterministic 保持可回滚、零外部依赖。
+      RESEARCH_PLANNER_MODE: ${RESEARCH_PLANNER_MODE:-deterministic}
+      RESEARCH_PLANNER_MODEL_ID: ${RESEARCH_PLANNER_MODEL_ID:-deepseek-v4-flash}
+      RESEARCH_PLANNER_MAX_ATTEMPTS: ${RESEARCH_PLANNER_MAX_ATTEMPTS:-2}
+      RESEARCH_PLANNER_TIMEOUT_MS: ${RESEARCH_PLANNER_TIMEOUT_MS:-25000}
+      RESEARCH_PLANNER_MAX_OUTPUT_TOKENS: ${RESEARCH_PLANNER_MAX_OUTPUT_TOKENS:-8192}
+      RESEARCH_EXECUTOR_MODE: ${RESEARCH_EXECUTOR_MODE:-deterministic}
+      RESEARCH_EXECUTOR_MODEL_ID: ${RESEARCH_EXECUTOR_MODEL_ID:-}
+      RESEARCH_EXECUTOR_MAX_OUTPUT_TOKENS: ${RESEARCH_EXECUTOR_MAX_OUTPUT_TOKENS:-4096}
+      RESEARCH_EXECUTOR_TIMEOUT_MS: ${RESEARCH_EXECUTOR_TIMEOUT_MS:-45000}
+      RESEARCH_EXECUTOR_INPUT_MICROS_PER_MILLION: ${RESEARCH_EXECUTOR_INPUT_MICROS_PER_MILLION:-}
+      RESEARCH_EXECUTOR_OUTPUT_MICROS_PER_MILLION: ${RESEARCH_EXECUTOR_OUTPUT_MICROS_PER_MILLION:-}
+      # 后端负责向浏览器声明摘要模型与逐次确认策略，并在创建/重试事务中
+      # 固化同一份模型配置；不能只把这些变量传给 summary-worker。
+      RESEARCH_SUMMARY_OUTBOUND_POLICY: ${RESEARCH_SUMMARY_OUTBOUND_POLICY:-require_confirmation}
+      RESEARCH_SUMMARY_MODE: ${RESEARCH_SUMMARY_MODE:-model}
+      RESEARCH_SUMMARY_MODEL_ID: ${RESEARCH_SUMMARY_MODEL_ID:-deepseek-v4-flash}
+      RESEARCH_SUMMARY_MAX_ATTEMPTS: ${RESEARCH_SUMMARY_MAX_ATTEMPTS:-2}
+      RESEARCH_SUMMARY_TIMEOUT_MS: ${RESEARCH_SUMMARY_TIMEOUT_MS:-25000}
+      RESEARCH_SUMMARY_MAX_INPUT_CHARACTERS: ${RESEARCH_SUMMARY_MAX_INPUT_CHARACTERS:-120000}
+      RESEARCH_SUMMARY_MAX_OUTPUT_TOKENS: ${RESEARCH_SUMMARY_MAX_OUTPUT_TOKENS:-4096}
+      RESEARCH_SUMMARY_REDUCE_FANOUT: ${RESEARCH_SUMMARY_REDUCE_FANOUT:-64}
+      # 证据约束修订采用独立生成/评审模型；浏览器必须逐次确认这两个实际别名。
+      RESEARCH_REVISION_GENERATOR_MODEL_ID: ${RESEARCH_REVISION_GENERATOR_MODEL_ID:-deepseek-v4-flash}
+      RESEARCH_REVISION_REVIEWER_MODEL_ID: ${RESEARCH_REVISION_REVIEWER_MODEL_ID:-deepseek-v4-flash-thinking}
+      RESEARCH_REVISION_MAX_ATTEMPTS: ${RESEARCH_REVISION_MAX_ATTEMPTS:-2}
+      RESEARCH_REVISION_TIMEOUT_MS: ${RESEARCH_REVISION_TIMEOUT_MS:-45000}
+      RESEARCH_REVISION_MAX_INPUT_CHARACTERS: ${RESEARCH_REVISION_MAX_INPUT_CHARACTERS:-240000}
+      RESEARCH_REVISION_MAX_OUTPUT_TOKENS: ${RESEARCH_REVISION_MAX_OUTPUT_TOKENS:-8192}
+      RESEARCH_REVISION_MAX_COST_MICROS: ${RESEARCH_REVISION_MAX_COST_MICROS:-50000000}
+      # 正式评测只接受当前发布单元的不可变运行身份。由一键部署在镜像构建后
+      # 注入；缺一项时 processing 明确 disabled，不能生成无来源报告。
+      RESEARCH_EVAL_SOURCE_COMMIT: ${RESEARCH_EVAL_SOURCE_COMMIT:-}
+      RESEARCH_EVAL_MIGRATION_HEAD: ${RESEARCH_EVAL_MIGRATION_HEAD:-}
+      RESEARCH_EVAL_RUNTIME_IMAGE_DIGEST: ${RESEARCH_EVAL_RUNTIME_IMAGE_DIGEST:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_EMBED_MODEL: ${LLM_EMBED_MODEL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_DAILY_QUOTA: ${LLM_DAILY_QUOTA:-}
+      LLM_MAX_CONCURRENCY: ${LLM_MAX_CONCURRENCY:-}
+      LLM_QUEUE_LIMIT: ${LLM_QUEUE_LIMIT:-}
+      LLM_QUEUE_TIMEOUT_MS: ${LLM_QUEUE_TIMEOUT_MS:-30000}
+      LLM_SLOT_LEASE_MS: ${LLM_SLOT_LEASE_MS:-210000}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-}
+      LLM_CONNECT_TIMEOUT_MS: ${LLM_CONNECT_TIMEOUT_MS:-8000}
+      LLM_TTFT_TIMEOUT_MS: ${LLM_TTFT_TIMEOUT_MS:-45000}
+      LLM_IDLE_TIMEOUT_MS: ${LLM_IDLE_TIMEOUT_MS:-30000}
+      LLM_MAX_ATTEMPTS: ${LLM_MAX_ATTEMPTS:-3}
+      LLM_FAILOVER_TTFT_TIMEOUT_MS: ${LLM_FAILOVER_TTFT_TIMEOUT_MS:-12000}
+      LLM_SELECTED_TTFT_TIMEOUT_MS: ${LLM_SELECTED_TTFT_TIMEOUT_MS:-30000}
+      # 留空即使用同一编排内的 SearXNG；明确填写时可无代码切换到甲方检索网关。
+      WEB_SEARCH_ENDPOINT: ${WEB_SEARCH_ENDPOINT:-http://searxng:8080}
+      WEB_SEARCH_API_KEY: ${WEB_SEARCH_API_KEY:-}
+      WEB_SEARCH_TIMEOUT_MS: ${WEB_SEARCH_TIMEOUT_MS:-12000}
+      WEB_SEARCH_HEALTH_TIMEOUT_MS: ${WEB_SEARCH_HEALTH_TIMEOUT_MS:-15000}
+      WEB_SEARCH_MAX_ATTEMPTS: ${WEB_SEARCH_MAX_ATTEMPTS:-3}
+      WEB_SEARCH_BREAKER_THRESHOLD: ${WEB_SEARCH_BREAKER_THRESHOLD:-3}
+      WEB_SEARCH_BREAKER_COOLDOWN_MS: ${WEB_SEARCH_BREAKER_COOLDOWN_MS:-30000}
+      CROSSREF_CONTACT_EMAIL: ${CROSSREF_CONTACT_EMAIL:-}
+      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
+      OPENALEX_MAILTO: ${OPENALEX_MAILTO:-}
+      REDIS_URL: redis://redis:6379
+      REDIS_CONNECT_TIMEOUT_MS: ${REDIS_CONNECT_TIMEOUT_MS:-1500}
+      RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-600}
+      LOGIN_RATE_WINDOW_MS: ${LOGIN_RATE_WINDOW_MS:-600000}
+      LOGIN_RATE_ACCOUNT_MAX: ${LOGIN_RATE_ACCOUNT_MAX:-10}
+      LOGIN_RATE_IP_MAX: ${LOGIN_RATE_IP_MAX:-30}
+      # backend 仅在 Compose 私网，由同一编排的 Nginx 覆盖写入规范客户端地址头。
+      TRUST_PROXY_CLIENT_IP: ${TRUST_PROXY_CLIENT_IP:-true}
+      RESEARCH_OBJECT_STORE_DIR: /data/research-objects
+      RESEARCH_UPLOAD_MAX_BYTES: ${RESEARCH_UPLOAD_MAX_BYTES:-67108864}
+      RATE_LIMIT_RESEARCH_UPLOAD_PER_MIN: ${RATE_LIMIT_RESEARCH_UPLOAD_PER_MIN:-30}
+      RATE_LIMIT_RESEARCH_IMAGE_UPLOAD_PER_MIN: ${RATE_LIMIT_RESEARCH_IMAGE_UPLOAD_PER_MIN:-12}
+      # 图片上传只调用无密钥的隔离清洗服务；配置缺失时 API 必须 503，绝不在
+      # 带模型/数据库凭据的 backend 容器内本地解码原始图片。
+      RESEARCH_IMAGE_SANITIZER_SERVICE_URL: http://image-sanitizer:8790
+      RESEARCH_IMAGE_SANITIZER_SHARED_SECRET: ${RESEARCH_IMAGE_SANITIZER_SHARED_SECRET:?请在.env.production中设置图片清洗服务共享密钥}
+      RESEARCH_IMAGE_SANITIZER_SERVICE_TIMEOUT_MS: ${RESEARCH_IMAGE_SANITIZER_SERVICE_TIMEOUT_MS:-30000}
+      RESEARCH_IMAGE_SANITIZER_MAX_RESPONSE_BYTES: ${RESEARCH_IMAGE_SANITIZER_MAX_RESPONSE_BYTES:-26214400}
+      RESEARCH_IMAGE_PROVIDER_ALIAS: ${RESEARCH_IMAGE_PROVIDER_ALIAS:-siliconflow}
+      RESEARCH_IMAGE_MODEL_ID: ${RESEARCH_IMAGE_MODEL_ID:-paddleocr-vl-1.5}
+      RESEARCH_IMAGE_MODEL_VERSION: ${RESEARCH_IMAGE_MODEL_VERSION:-PaddlePaddle/PaddleOCR-VL-1.5}
+      RESEARCH_IMAGE_OUTBOUND_POLICY: ${RESEARCH_IMAGE_OUTBOUND_POLICY:-require_confirmation}
+      RESEARCH_IMAGE_PROJECT_STORAGE_QUOTA_BYTES: ${RESEARCH_IMAGE_PROJECT_STORAGE_QUOTA_BYTES:-536870912}
+      RESEARCH_IMAGE_USER_STORAGE_QUOTA_BYTES: ${RESEARCH_IMAGE_USER_STORAGE_QUOTA_BYTES:-2147483648}
+      # AST 静态验证边界固定在源码中，禁止经环境变量扩大并发、队列、超时或输出。
+    volumes:
+      - subject_agent_research_objects:/data/research-objects
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      searxng:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/health/database"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+      - image-sanitize
+
+  ingestion-worker:
+    image: ${BACKEND_IMAGE:-deploy-backend:latest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: ${RESEARCH_INGESTION_MEMORY_LIMIT:-1g}
+    cpus: ${RESEARCH_INGESTION_CPU_LIMIT:-1.0}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    command: ["node", "backend/dist/ingest-worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://subject_agent:${MYSQL_APP_PASSWORD}@mysql:3306/subject_agent
+      RESEARCH_OBJECT_STORE_DIR: /data/research-objects
+      RESEARCH_INGESTION_POLL_MS: ${RESEARCH_INGESTION_POLL_MS:-1000}
+      RESEARCH_INGESTION_HEARTBEAT_FILE: /tmp/research-ingestion-worker-heartbeat.json
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_EMBED_MODEL: ${LLM_EMBED_MODEL:-}
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      SILICONFLOW_BASE_URL: ${SILICONFLOW_BASE_URL:-https://api.siliconflow.cn/v1}
+      RESEARCH_EMBED_BASE_URL: ${RESEARCH_EMBED_BASE_URL:-}
+      RESEARCH_EMBED_API_KEY: ${RESEARCH_EMBED_API_KEY:-}
+      RESEARCH_EMBED_MODEL: ${RESEARCH_EMBED_MODEL:-}
+      RESEARCH_EMBED_MODEL_VERSION: ${RESEARCH_EMBED_MODEL_VERSION:-}
+      RESEARCH_EMBED_BATCH_SIZE: ${RESEARCH_EMBED_BATCH_SIZE:-32}
+      RESEARCH_EMBED_TIMEOUT_MS: ${RESEARCH_EMBED_TIMEOUT_MS:-30000}
+      RESEARCH_EMBED_MAX_ATTEMPTS: ${RESEARCH_EMBED_MAX_ATTEMPTS:-3}
+    volumes:
+      - subject_agent_research_objects:/data/research-objects
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const x=JSON.parse(require('fs').readFileSync('/tmp/research-ingestion-worker-heartbeat.json'));if(!['idle','working'].includes(x.status)||Date.now()-Date.parse(x.updatedAt)>30000)process.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  # 只读取已入库分片；与 API/摄取共用向量配置，不挂载原始文件卷。
+  index-worker:
+    image: ${BACKEND_IMAGE:-deploy-backend:latest}
+    user: node
+    restart: unless-stopped
+    stop_grace_period: ${RESEARCH_INDEX_STOP_GRACE_PERIOD:-3m}
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: ${RESEARCH_INDEX_WORKER_MEMORY_LIMIT:-512m}
+    cpus: ${RESEARCH_INDEX_WORKER_CPU_LIMIT:-0.5}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m
+    command: ["node", "backend/dist/index-worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://subject_agent:${MYSQL_APP_PASSWORD}@mysql:3306/subject_agent
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_EMBED_MODEL: ${LLM_EMBED_MODEL:-}
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      SILICONFLOW_BASE_URL: ${SILICONFLOW_BASE_URL:-https://api.siliconflow.cn/v1}
+      RESEARCH_EMBED_BASE_URL: ${RESEARCH_EMBED_BASE_URL:-}
+      RESEARCH_EMBED_API_KEY: ${RESEARCH_EMBED_API_KEY:-}
+      RESEARCH_EMBED_MODEL: ${RESEARCH_EMBED_MODEL:-}
+      RESEARCH_EMBED_MODEL_VERSION: ${RESEARCH_EMBED_MODEL_VERSION:-}
+      RESEARCH_EMBED_BATCH_SIZE: ${RESEARCH_EMBED_BATCH_SIZE:-32}
+      RESEARCH_EMBED_TIMEOUT_MS: ${RESEARCH_EMBED_TIMEOUT_MS:-30000}
+      RESEARCH_EMBED_MAX_ATTEMPTS: ${RESEARCH_EMBED_MAX_ATTEMPTS:-3}
+      RESEARCH_INDEX_POLL_MS: ${RESEARCH_INDEX_POLL_MS:-1000}
+      RESEARCH_INDEX_HEARTBEAT_FILE: /tmp/research-index-heartbeat.json
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const x=JSON.parse(require('fs').readFileSync(process.env.RESEARCH_INDEX_HEARTBEAT_FILE));const t=Date.parse(x.updatedAt),p=Number(process.env.RESEARCH_INDEX_POLL_MS??1000),ttl=Math.max(30000,(Number.isFinite(p)?Math.max(250,Math.min(60000,p)):1000)+15000);if(x.schemaVersion!==1||!['idle','working'].includes(x.status)||!Number.isFinite(t)||t>Date.now()||Date.now()-t>ttl)process.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  summary-worker:
+    image: ${BACKEND_IMAGE:-deploy-backend:latest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: ${RESEARCH_SUMMARY_WORKER_MEMORY_LIMIT:-768m}
+    cpus: ${RESEARCH_SUMMARY_WORKER_CPU_LIMIT:-1.0}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    command: ["node", "backend/dist/summary-worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://subject_agent:${MYSQL_APP_PASSWORD}@mysql:3306/subject_agent
+      # 摘要模型同样走服务端模型注册表；交付甲方时只替换环境变量和模型别名，
+      # 不需要修改 worker 源码，也不能只把密钥留在 backend 容器里。
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      CLAUDE_BASE_URL: ${CLAUDE_BASE_URL:-https://main.weiye.xyz/v1}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5}
+      CLAUDE_INCLUDE_STREAM_USAGE: ${CLAUDE_INCLUDE_STREAM_USAGE:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.6}
+      OPENAI_TRANSPORT: ${OPENAI_TRANSPORT:-}
+      OPENAI_LABEL: ${OPENAI_LABEL:-}
+      OPENAI_FAMILY: ${OPENAI_FAMILY:-}
+      OPENAI_HINT: ${OPENAI_HINT:-}
+      OPENAI_REASONING: ${OPENAI_REASONING:-false}
+      OPENAI_INCLUDE_STREAM_USAGE: ${OPENAI_INCLUDE_STREAM_USAGE:-false}
+      CUSTOM_LLM_BASE_URL: ${CUSTOM_LLM_BASE_URL:-}
+      CUSTOM_LLM_MODEL: ${CUSTOM_LLM_MODEL:-}
+      CUSTOM_LLM_API_KEY: ${CUSTOM_LLM_API_KEY:-}
+      CUSTOM_LLM_LABEL: ${CUSTOM_LLM_LABEL:-}
+      CUSTOM_LLM_FAMILY: ${CUSTOM_LLM_FAMILY:-}
+      CUSTOM_LLM_HINT: ${CUSTOM_LLM_HINT:-}
+      CUSTOM_LLM_REASONING: ${CUSTOM_LLM_REASONING:-false}
+      CUSTOM_LLM_INCLUDE_STREAM_USAGE: ${CUSTOM_LLM_INCLUDE_STREAM_USAGE:-false}
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      SILICONFLOW_BASE_URL: ${SILICONFLOW_BASE_URL:-https://api.siliconflow.cn/v1}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_USER_SCOPE_SECRET: ${DEEPSEEK_USER_SCOPE_SECRET:?请在.env.production中设置DeepSeek匿名隔离密钥}
+      RESEARCH_SUMMARY_OUTBOUND_POLICY: ${RESEARCH_SUMMARY_OUTBOUND_POLICY:-require_confirmation}
+      RESEARCH_SUMMARY_MODE: ${RESEARCH_SUMMARY_MODE:-model}
+      RESEARCH_SUMMARY_MODEL_ID: ${RESEARCH_SUMMARY_MODEL_ID:-deepseek-v4-flash}
+      RESEARCH_SUMMARY_MAX_ATTEMPTS: ${RESEARCH_SUMMARY_MAX_ATTEMPTS:-2}
+      RESEARCH_SUMMARY_TIMEOUT_MS: ${RESEARCH_SUMMARY_TIMEOUT_MS:-25000}
+      RESEARCH_SUMMARY_MAX_INPUT_CHARACTERS: ${RESEARCH_SUMMARY_MAX_INPUT_CHARACTERS:-120000}
+      RESEARCH_SUMMARY_MAX_OUTPUT_TOKENS: ${RESEARCH_SUMMARY_MAX_OUTPUT_TOKENS:-4096}
+      RESEARCH_SUMMARY_REDUCE_FANOUT: ${RESEARCH_SUMMARY_REDUCE_FANOUT:-64}
+      RESEARCH_SUMMARY_POLL_MS: ${RESEARCH_SUMMARY_POLL_MS:-1000}
+      RESEARCH_SUMMARY_HEARTBEAT_FILE: /tmp/research-summary-worker-heartbeat.json
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const x=JSON.parse(require('fs').readFileSync('/tmp/research-summary-worker-heartbeat.json'));if(!['idle','working'].includes(x.status)||Date.now()-Date.parse(x.updatedAt)>30000)process.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  # 证据约束修订使用生成器 + 独立评审器，结果只形成逐项待审补丁；worker
+  # 不接对象卷、不启用工具调用，也不能直接修改当前文稿 revision。
+  revision-worker:
+    image: ${BACKEND_IMAGE:-deploy-backend:latest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: ${RESEARCH_REVISION_WORKER_MEMORY_LIMIT:-768m}
+    cpus: ${RESEARCH_REVISION_WORKER_CPU_LIMIT:-1.0}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    command: ["node", "backend/dist/revision-worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://subject_agent:${MYSQL_APP_PASSWORD}@mysql:3306/subject_agent
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      CLAUDE_BASE_URL: ${CLAUDE_BASE_URL:-https://main.weiye.xyz/v1}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5}
+      CLAUDE_INCLUDE_STREAM_USAGE: ${CLAUDE_INCLUDE_STREAM_USAGE:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.6}
+      OPENAI_TRANSPORT: ${OPENAI_TRANSPORT:-}
+      OPENAI_LABEL: ${OPENAI_LABEL:-}
+      OPENAI_FAMILY: ${OPENAI_FAMILY:-}
+      OPENAI_HINT: ${OPENAI_HINT:-}
+      OPENAI_REASONING: ${OPENAI_REASONING:-false}
+      OPENAI_INCLUDE_STREAM_USAGE: ${OPENAI_INCLUDE_STREAM_USAGE:-false}
+      CUSTOM_LLM_BASE_URL: ${CUSTOM_LLM_BASE_URL:-}
+      CUSTOM_LLM_MODEL: ${CUSTOM_LLM_MODEL:-}
+      CUSTOM_LLM_API_KEY: ${CUSTOM_LLM_API_KEY:-}
+      CUSTOM_LLM_LABEL: ${CUSTOM_LLM_LABEL:-}
+      CUSTOM_LLM_FAMILY: ${CUSTOM_LLM_FAMILY:-}
+      CUSTOM_LLM_HINT: ${CUSTOM_LLM_HINT:-}
+      CUSTOM_LLM_REASONING: ${CUSTOM_LLM_REASONING:-false}
+      CUSTOM_LLM_INCLUDE_STREAM_USAGE: ${CUSTOM_LLM_INCLUDE_STREAM_USAGE:-false}
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      SILICONFLOW_BASE_URL: ${SILICONFLOW_BASE_URL:-https://api.siliconflow.cn/v1}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_USER_SCOPE_SECRET: ${DEEPSEEK_USER_SCOPE_SECRET:?请在.env.production中设置DeepSeek匿名隔离密钥}
+      RESEARCH_REVISION_GENERATOR_MODEL_ID: ${RESEARCH_REVISION_GENERATOR_MODEL_ID:-deepseek-v4-flash}
+      RESEARCH_REVISION_REVIEWER_MODEL_ID: ${RESEARCH_REVISION_REVIEWER_MODEL_ID:-deepseek-v4-flash-thinking}
+      RESEARCH_REVISION_MAX_ATTEMPTS: ${RESEARCH_REVISION_MAX_ATTEMPTS:-2}
+      RESEARCH_REVISION_TIMEOUT_MS: ${RESEARCH_REVISION_TIMEOUT_MS:-45000}
+      RESEARCH_REVISION_MAX_INPUT_CHARACTERS: ${RESEARCH_REVISION_MAX_INPUT_CHARACTERS:-240000}
+      RESEARCH_REVISION_MAX_OUTPUT_TOKENS: ${RESEARCH_REVISION_MAX_OUTPUT_TOKENS:-8192}
+      RESEARCH_REVISION_MAX_COST_MICROS: ${RESEARCH_REVISION_MAX_COST_MICROS:-50000000}
+      RESEARCH_REVISION_POLL_MS: ${RESEARCH_REVISION_POLL_MS:-1000}
+      RESEARCH_REVISION_HEARTBEAT_FILE: /tmp/research-revision-worker-heartbeat.json
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const x=JSON.parse(require('fs').readFileSync('/tmp/research-revision-worker-heartbeat.json'));if(!['idle','working'].includes(x.status)||Date.now()-Date.parse(x.updatedAt)>300000)process.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  # 正式科研评测基础设施 canary：仅执行确定性账本/ACL/租约/聚合检查，
+  # 不带模型密钥、不挂对象卷、不把结果冒充模型或科研答案质量证据。
+  eval-worker:
+    image: ${BACKEND_IMAGE:-deploy-backend:latest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: ${RESEARCH_EVAL_WORKER_MEMORY_LIMIT:-384m}
+    cpus: ${RESEARCH_EVAL_WORKER_CPU_LIMIT:-0.5}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m
+    command: ["node", "backend/dist/eval-worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://subject_agent:${MYSQL_APP_PASSWORD}@mysql:3306/subject_agent
+      RESEARCH_EVAL_SOURCE_COMMIT: ${RESEARCH_EVAL_SOURCE_COMMIT:-}
+      RESEARCH_EVAL_MIGRATION_HEAD: ${RESEARCH_EVAL_MIGRATION_HEAD:-}
+      RESEARCH_EVAL_RUNTIME_IMAGE_DIGEST: ${RESEARCH_EVAL_RUNTIME_IMAGE_DIGEST:-}
+      RESEARCH_EVAL_POLL_MS: ${RESEARCH_EVAL_POLL_MS:-1000}
+      RESEARCH_EVAL_HEARTBEAT_FILE: /tmp/research-eval-worker-heartbeat.json
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const x=JSON.parse(require('fs').readFileSync('/tmp/research-eval-worker-heartbeat.json'));if(!['idle','working'].includes(x.status)||Date.now()-Date.parse(x.updatedAt)>30000)process.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  # 第 13 个常驻服务；只处理数据库图谱，无模型密钥、业务文件卷或公网端口。
+  # 默认预算 0.5 CPU / 384 MiB / 64 PID，唯一可写路径是 8 MiB 心跳 tmpfs。
+  graph-update-worker:
+    image: ${BACKEND_IMAGE:-deploy-backend:latest}
+    user: node
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: ${GRAPH_UPDATE_WORKER_MEMORY_LIMIT:-384m}
+    cpus: ${GRAPH_UPDATE_WORKER_CPU_LIMIT:-0.5}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m
+    command: ["node", "backend/dist/graph-update-worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://subject_agent:${MYSQL_APP_PASSWORD}@mysql:3306/subject_agent
+      GRAPH_UPDATE_POLL_MS: ${GRAPH_UPDATE_POLL_MS:-1000}
+      GRAPH_UPDATE_HEARTBEAT_FILE: /tmp/graph-update-worker-heartbeat.json
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const x=JSON.parse(require('fs').readFileSync('/tmp/graph-update-worker-heartbeat.json'));const t=Date.parse(x.updatedAt),p=Number(process.env.GRAPH_UPDATE_POLL_MS||1000),ttl=Math.max(30000,(Number.isFinite(p)?Math.max(250,Math.min(60000,p)):1000)+15000);if(!['idle','working'].includes(x.status)||!Number.isFinite(t)||t>Date.now()||Date.now()-t>ttl)process.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - graph-updates
+
+  # Word Artifact worker 使用独立镜像 target：真实 LibreOffice 重新打开/渲染通过后
+  # 才发布可下载版本。API、摄取和摘要服务不安装办公套件，降低常驻攻击面和磁盘占用。
+  word-worker:
+    image: ${WORD_WORKER_IMAGE:-deploy-word-worker:latest}
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      target: word-runtime
+      args:
+        SUBJECT_AGENT_NODE_IMAGE: ${SUBJECT_AGENT_NODE_IMAGE:-node@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1}
+        SUBJECT_AGENT_NPM_VERSION: ${SUBJECT_AGENT_NPM_VERSION:-12.2.0}
+        SUBJECT_AGENT_NPM_REGISTRY: ${SUBJECT_AGENT_NPM_REGISTRY:-https://registry.npmjs.org}
+        SUBJECT_AGENT_APK_MIRROR: ${SUBJECT_AGENT_APK_MIRROR:-}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: ${RESEARCH_WORD_MEMORY_LIMIT:-2g}
+    cpus: ${RESEARCH_WORD_CPU_LIMIT:-2.0}
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=${RESEARCH_WORD_TMP_LIMIT:-768m}
+    command: ["node", "backend/dist/word-worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://subject_agent:${MYSQL_APP_PASSWORD}@mysql:3306/subject_agent
+      HOME: /tmp/word-home
+      RESEARCH_OBJECT_STORE_DIR: /data/research-objects
+      RESEARCH_WORD_POLL_MS: ${RESEARCH_WORD_POLL_MS:-1000}
+      RESEARCH_WORD_LEASE_MS: ${RESEARCH_WORD_LEASE_MS:-180000}
+      RESEARCH_WORD_RENDER_TIMEOUT_MS: ${RESEARCH_WORD_RENDER_TIMEOUT_MS:-120000}
+      RESEARCH_WORD_MAX_PAGES: ${RESEARCH_WORD_MAX_PAGES:-500}
+      RESEARCH_WORD_HEARTBEAT_FILE: /tmp/research-word-worker-heartbeat.json
+      RESEARCH_WORD_LIBREOFFICE_BIN: /usr/bin/soffice
+      RESEARCH_WORD_PDFINFO_BIN: /usr/bin/pdfinfo
+      RESEARCH_WORD_PDFTOTEXT_BIN: /usr/bin/pdftotext
+      RESEARCH_WORD_PDFTOPNG_BIN: /usr/bin/pdftoppm
+      RESEARCH_WORD_FONTMATCH_BIN: /usr/bin/fc-match
+    volumes:
+      - subject_agent_research_objects:/data/research-objects
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const x=JSON.parse(require('fs').readFileSync('/tmp/research-word-worker-heartbeat.json'));if(!['idle','working'].includes(x.status)||Date.now()-Date.parse(x.updatedAt)>30000)process.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  # OCR/VLM 观察只读取已经清洗的私有 PNG；模型外发前、重试前和落库前均
+  # 重新检查项目成员权限、附件状态、对象摘要及逐次外发确认。
+  image-worker:
+    image: ${BACKEND_IMAGE:-deploy-backend:latest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: ${RESEARCH_IMAGE_WORKER_MEMORY_LIMIT:-1g}
+    cpus: ${RESEARCH_IMAGE_WORKER_CPU_LIMIT:-1.0}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
+    command: ["node", "backend/dist/image-worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://subject_agent:${MYSQL_APP_PASSWORD}@mysql:3306/subject_agent
+      RESEARCH_OBJECT_STORE_DIR: /data/research-objects
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      RESEARCH_IMAGE_PROVIDER_ALIAS: ${RESEARCH_IMAGE_PROVIDER_ALIAS:-siliconflow}
+      RESEARCH_IMAGE_MODEL_ID: ${RESEARCH_IMAGE_MODEL_ID:-paddleocr-vl-1.5}
+      RESEARCH_IMAGE_MODEL_VERSION: ${RESEARCH_IMAGE_MODEL_VERSION:-PaddlePaddle/PaddleOCR-VL-1.5}
+      RESEARCH_IMAGE_OUTBOUND_POLICY: ${RESEARCH_IMAGE_OUTBOUND_POLICY:-require_confirmation}
+      RESEARCH_IMAGE_MAX_ATTEMPTS: ${RESEARCH_IMAGE_MAX_ATTEMPTS:-3}
+      RESEARCH_IMAGE_TIMEOUT_MS: ${RESEARCH_IMAGE_TIMEOUT_MS:-45000}
+      RESEARCH_IMAGE_MAX_OUTBOUND_BYTES: ${RESEARCH_IMAGE_MAX_OUTBOUND_BYTES:-10485760}
+      RESEARCH_IMAGE_MAX_OUTPUT_TOKENS: ${RESEARCH_IMAGE_MAX_OUTPUT_TOKENS:-8192}
+      RESEARCH_IMAGE_MAX_RESPONSE_BYTES: ${RESEARCH_IMAGE_MAX_RESPONSE_BYTES:-524288}
+      RESEARCH_IMAGE_POLL_MS: ${RESEARCH_IMAGE_POLL_MS:-1000}
+      RESEARCH_IMAGE_HEARTBEAT_FILE: /tmp/research-image-worker-heartbeat.json
+    volumes:
+      - subject_agent_research_objects:/data/research-objects:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const x=JSON.parse(require('fs').readFileSync('/tmp/research-image-worker-heartbeat.json'));if(!['idle','working'].includes(x.status)||Date.now()-Date.parse(x.updatedAt)>240000)process.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  migrate:
+    image: ${MIGRATION_IMAGE:-deploy-migrate:latest}
+    profiles: ["tools"]
+    user: node
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: ${MIGRATION_MEMORY_LIMIT:-512m}
+    cpus: ${MIGRATION_CPU_LIMIT:-0.5}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      target: tools-runtime
+      args:
+        SUBJECT_AGENT_NODE_IMAGE: ${SUBJECT_AGENT_NODE_IMAGE:-node@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1}
+        SUBJECT_AGENT_NPM_VERSION: ${SUBJECT_AGENT_NPM_VERSION:-12.2.0}
+        SUBJECT_AGENT_NPM_REGISTRY: ${SUBJECT_AGENT_NPM_REGISTRY:-https://registry.npmjs.org}
+        SUBJECT_AGENT_APK_MIRROR: ${SUBJECT_AGENT_APK_MIRROR:-}
+    environment:
+      NODE_ENV: production
+      MIGRATION_DATABASE_URL: mysql://root:${MYSQL_ROOT_PASSWORD}@mysql:3306/subject_agent
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: ["node", "backend/dist/tools/migrate.js"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  # 日常导入、建管理员、模型探测等工具只拿业务 DML 账号；不得与 DDL 迁移凭证共容器。
+  ops:
+    image: ${OPS_IMAGE:-deploy-ops:latest}
+    profiles: ["tools"]
+    user: node
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: ${OPS_MEMORY_LIMIT:-768m}
+    cpus: ${OPS_CPU_LIMIT:-0.5}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      target: tools-runtime
+      args:
+        SUBJECT_AGENT_NODE_IMAGE: ${SUBJECT_AGENT_NODE_IMAGE:-node@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1}
+        SUBJECT_AGENT_NPM_VERSION: ${SUBJECT_AGENT_NPM_VERSION:-12.2.0}
+        SUBJECT_AGENT_NPM_REGISTRY: ${SUBJECT_AGENT_NPM_REGISTRY:-https://registry.npmjs.org}
+        SUBJECT_AGENT_APK_MIRROR: ${SUBJECT_AGENT_APK_MIRROR:-}
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://subject_agent:${MYSQL_APP_PASSWORD}@mysql:3306/subject_agent
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      CLAUDE_BASE_URL: ${CLAUDE_BASE_URL:-https://main.weiye.xyz/v1}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5}
+      CLAUDE_INCLUDE_STREAM_USAGE: ${CLAUDE_INCLUDE_STREAM_USAGE:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.6}
+      OPENAI_TRANSPORT: ${OPENAI_TRANSPORT:-}
+      OPENAI_LABEL: ${OPENAI_LABEL:-}
+      OPENAI_FAMILY: ${OPENAI_FAMILY:-}
+      OPENAI_HINT: ${OPENAI_HINT:-}
+      OPENAI_REASONING: ${OPENAI_REASONING:-false}
+      OPENAI_INCLUDE_STREAM_USAGE: ${OPENAI_INCLUDE_STREAM_USAGE:-false}
+      CUSTOM_LLM_BASE_URL: ${CUSTOM_LLM_BASE_URL:-}
+      CUSTOM_LLM_MODEL: ${CUSTOM_LLM_MODEL:-}
+      CUSTOM_LLM_API_KEY: ${CUSTOM_LLM_API_KEY:-}
+      CUSTOM_LLM_LABEL: ${CUSTOM_LLM_LABEL:-}
+      CUSTOM_LLM_FAMILY: ${CUSTOM_LLM_FAMILY:-}
+      CUSTOM_LLM_HINT: ${CUSTOM_LLM_HINT:-}
+      CUSTOM_LLM_REASONING: ${CUSTOM_LLM_REASONING:-false}
+      CUSTOM_LLM_INCLUDE_STREAM_USAGE: ${CUSTOM_LLM_INCLUDE_STREAM_USAGE:-false}
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      # ⚠️ 每新增一个模型服务商的密钥，都必须在这里显式列一行传进容器。
+      # 只写进 .env.production 是不够的——compose 不会自动注入未声明的变量，
+      # 结果就是"本地能选到这个模型、线上却没有"（真实事故，2026-08-02）。
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEPLOY_DATA_PROFILE: ${DEPLOY_DATA_PROFILE:-production-real}
+      DEPLOY_JOURNAL_IMPORT_FILE: ${DEPLOY_JOURNAL_IMPORT_FILE:-samples/journals-real.csv}
+      CROSSREF_CONTACT_EMAIL: ${CROSSREF_CONTACT_EMAIL:-}
+      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
+      OPENALEX_MAILTO: ${OPENALEX_MAILTO:-}
+      JWT_SECRET: ${JWT_SECRET:?请在.env.production中设置JWT_SECRET}
+      CORS_ORIGIN: ${PUBLIC_ORIGIN:?请在.env.production中设置PUBLIC_ORIGIN}
+      FRONTEND_URL: ${PUBLIC_ORIGIN:?请在.env.production中设置PUBLIC_ORIGIN}
+    volumes:
+      # 甲方交付数据放在宿主机 deploy/import（目录内容不进入 Git），由迁移工具只读导入。
+      - ./import:/data/import:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: ["node", "-e", "console.error('请为 ops 容器显式指定运维命令');process.exit(2)"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-deploy-frontend:latest}
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+      args:
+        SUBJECT_AGENT_NODE_IMAGE: ${SUBJECT_AGENT_NODE_IMAGE:-node@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1}
+        SUBJECT_AGENT_NPM_VERSION: ${SUBJECT_AGENT_NPM_VERSION:-12.2.0}
+        SUBJECT_AGENT_NPM_REGISTRY: ${SUBJECT_AGENT_NPM_REGISTRY:-https://registry.npmjs.org}
+        SUBJECT_AGENT_APK_MIRROR: ${SUBJECT_AGENT_APK_MIRROR:-}
+        VITE_API_URL: /trpc
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    cap_add: ["NET_BIND_SERVICE"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: ${FRONTEND_MEMORY_LIMIT:-256m}
+    cpus: ${FRONTEND_CPU_LIMIT:-0.5}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+      - /var/cache/nginx:rw,noexec,nosuid,nodev,size=64m
+      - /var/run:rw,noexec,nosuid,nodev,size=8m
+    ports:
+      # 只由目标环境的 HTTP_PORT 决定，不绑定任何固定服务器或域名。
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/api-health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - private
+
+  # 首次立即备份，此后按上一轮完成时间间隔执行；重启沿用持久化的下次执行时间。
+  # 启用：docker compose -f docker-compose.production.yml --profile backup up -d
+  backup:
+    image: ${MYSQL_IMAGE:-subject-agent-mysql:8.0}
+    profiles: ["backup"]
+    # node(1000) 所有的 0700/0600 对象需要只读 DAC 绕过；不授予写权限绕过。
+    user: "0:0"
+    read_only: true
+    cap_drop: ["ALL"]
+    cap_add: ["DAC_READ_SEARCH"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777"]
+    pids_limit: 64
+    mem_limit: 512m
+    cpus: 0.5
+    stop_grace_period: 1m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: ${MYSQL_HOST:-mysql}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_USER: ${MYSQL_USER:-root}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?required}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-subject_agent}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_MAX_AGE_SECONDS: ${BACKUP_MAX_AGE_SECONDS:-}
+      BACKUP_LOCK_TIMEOUT_SECONDS: ${BACKUP_LOCK_TIMEOUT_SECONDS:-30}
+      BACKUP_MAX_DURATION_SECONDS: ${BACKUP_MAX_DURATION_SECONDS:-900}
+      BACKUP_DIR: /backups
+      BACKUP_CONFIG_SOURCE: /backup-config
+      RESEARCH_OBJECT_BACKUP_SOURCE: /research-objects
+    volumes:
+      - ./backup.sh:/usr/local/bin/backup.sh:ro
+      - ./backup-loop.sh:/usr/local/bin/backup-loop.sh:ro
+      - ./backup-status.sh:/usr/local/bin/backup-status.sh:ro
+      - ./restore.sh:/usr/local/bin/restore.sh:ro
+      - ./lib:/usr/local/bin/lib:ro
+      # 逐个规范路径只读挂载，兼容 env 位于配置目录外且无同名占位文件。
+      - type: bind
+        source: ${BACKUP_CONFIG_HOST_DIR:-.}/nginx.conf
+        target: /backup-config/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BACKUP_CONFIG_HOST_DIR:-.}/searxng
+        target: /backup-config/searxng
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BACKUP_CONFIG_HOST_DIR:-.}/mysql-init
+        target: /backup-config/mysql-init
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BACKUP_ENV_FILE:-.env.production}
+        target: /backup-config/.env.production
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BACKUP_COMPOSE_FILE:-docker-compose.production.yml}
+        target: /backup-config/docker-compose.production.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - backup-data:/backups
+      - subject_agent_research_objects:/research-objects:ro
+    networks: [private]
+    entrypoint: ["sh", "/usr/local/bin/backup-loop.sh"]
+    healthcheck:
+      test: ["CMD", "sh", "/usr/local/bin/backup-status.sh", "--check"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 5m
+    restart: unless-stopped
+
+networks:
+  private:
+  # Database-only worker: no route to public/model endpoints or other app services.
+  graph-updates:
+    internal: true
+  # Native image decoder is isolated from MySQL/Redis/workers. Only backend and the
+  # sanitizer join this internal point-to-point application network.
+  image-sanitize:
+    internal: true
+
+volumes:
+  searxng-cache:
+  backup-data:
+  subject_agent_mysql_data:
+  subject_agent_redis_data:
+  subject_agent_research_objects:

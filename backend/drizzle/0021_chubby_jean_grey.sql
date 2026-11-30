@@ -1,0 +1,5 @@
+ALTER TABLE `project_members` MODIFY COLUMN `user_id` bigint unsigned NOT NULL;--> statement-breakpoint
+ALTER TABLE `research_projects` MODIFY COLUMN `owner_id` bigint unsigned NOT NULL;--> statement-breakpoint
+ALTER TABLE `project_members` ADD CONSTRAINT `project_members_project_id_research_projects_id_fk` FOREIGN KEY (`project_id`) REFERENCES `research_projects`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE `project_members` ADD CONSTRAINT `project_members_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE `research_projects` ADD CONSTRAINT `research_projects_owner_id_users_id_fk` FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON DELETE restrict ON UPDATE no action;

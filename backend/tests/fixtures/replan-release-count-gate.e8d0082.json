@@ -1,0 +1,11 @@
+{
+  "source": {
+    "commit": "e8d0082988cad52dc89e1bbcb7ce84a053ae9a66",
+    "path": "deploy/verify-release.sh",
+    "sha256": "cd4959971d52c9439e26fadfaaa53b1fd67ec55d3ea398467d67acc16f649090",
+    "startLine": 129,
+    "endLine": 134
+  },
+  "sha256": "6275d1bd03582e8971acc0f98069e71acd529e85a3a9036a9100851f43c9f0e3",
+  "script": "[ \"$expected_migrations\" = \"58\" ] \\\n  || fail \"源码迁移数量漂移（当前 ${expected_migrations}，本发布契约应为 58）\"\napplied_migrations=\"$(compose exec -T mysql sh -c 'mysql -usubject_agent -p\"$MYSQL_PASSWORD\" -N subject_agent -e \"select count(*) from __drizzle_migrations;\" 2>/dev/null' | tr -d '[:space:]')\" \\\n  || fail \"无法读取数据库迁移账本\"\n[ \"$applied_migrations\" = \"$expected_migrations\" ] \\\n  || fail \"迁移账本不一致（源码 ${expected_migrations}，数据库 ${applied_migrations}）\"\n"
+}

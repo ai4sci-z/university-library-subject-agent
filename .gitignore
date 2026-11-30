@@ -1,0 +1,81 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Build outputs
+dist/
+frontend/dist/
+backend/dist/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+!deploy/.env.production.example
+deploy/.release-state/
+
+# Local system files
+.DS_Store
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+.runtime/
+tmp/
+work/
+outputs/
+release/
+coverage/
+playwright-report/
+test-results/
+tests/reports/*
+!tests/reports/.gitkeep
+backend/tests/reports/
+
+# Local database/runtime data
+backend/data/research-objects/
+*.sqlite
+*.sqlite3
+*.db
+frontend/test-results/
+frontend/playwright-report/
+.runtime/
+
+# 测试运行产物与登录态：一旦存过凭证绝不能被 git add -A 带走
+qa/*
+!qa/ENVIRONMENT.md
+!qa/QA-REPORT.md
+!qa/evidence/
+qa/evidence/*
+!qa/evidence/classroom-20260916/
+!qa/evidence/research-index-20260916/
+!qa/evidence/backup-restore-20260917/
+!qa/evidence/search-sources-admin-20260917/
+!qa/evidence/sw11-live-source-visibility-20261001/
+!qa/evidence/sw11-live-source-visibility-20261001/**
+!qa/evidence/browser-compatibility-edge-20261005/
+!qa/evidence/browser-compatibility-edge-20261005/**
+backend/eval-results/
+frontend/e2e/.auth/
+*.storageState.json
+preview/
+
+# 临时诊断用例：跑完即弃，不入库（正式回归套件用普通名字）
+frontend/e2e/tmp-*.spec.ts
+frontend/e2e/_*.spec.ts
+
+# Private project documents and retired environment-specific deployment files
+/docs/投标准备/
+/docs/01-参考资料/甲方原始资料/*.doc
+/docs/01-参考资料/甲方原始资料/*.docx
+/docs/01-参考资料/甲方原始资料/*.pdf
+/学科学术资源引擎需求*.doc
+/学科学术资源引擎需求*.docx
+/deploy/docker-compose.task8.yml
+/deploy/nginx-main.task8.conf
+/deploy/task8-set-admin.mjs
